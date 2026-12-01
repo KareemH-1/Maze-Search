@@ -11,10 +11,23 @@ def test_readData():
     output = f"Python received {name}. Algorithm completed in {time}"
     data = {"output": output}
     writeOutput(data)
-    
-test_readData()
 
 
+
+'''
+function GRAPH-SEARCH (problem)
+
+frontier <- { NODE (problem. INITIAL)
+reached <- { problem. INITIAL }
+while frontier is not empty do
+    node <- POP (frontier)
+    if problem. IS-GOAL (node. STATE) then return node
+    for each child in EXPAND (problem, node) do
+        if child.STATE is not in reached then
+            add child. STATE to reached
+            add child to frontier
+return failure
+'''
 
 '''
 def a_star(start, goals, neighbors, cost, h):
@@ -27,3 +40,83 @@ def a_star(start, goals, neighbors, cost, h):
         "expanded": 6
     }
 '''
+
+def run_algorithm(algorithm):
+    start_time = start_timer()
+    data = readData()
+    start = data.get("start")
+    goals = data.get("goals")
+    walls = data.get("walls")
+    costs = data.get("costs")
+    n = data.get("n")
+    
+    if algorithm == "UCS":
+        data = UCS(start, goals, walls, costs, n)
+    else:
+        raise ValueError(f"the algorithm {algorithm} isnt done")
+    
+    time = time_taken(start_time)
+    data["time"] = time
+    writeOutput(data)
+
+
+def UCS(start, goals, walls, costs , n):
+    #start (x,y)
+    #goals [(x,y) , ....]
+    #walls [(x,y) , ....]
+    #costs {(x,y): cost, ....}
+    #n: the size of the grid
+    
+    frontier = [(0, start)]
+    visited = [(start, 0 , None)] # (node, cost, parent)
+    
+    while len(frontier) > 0:
+        frontier.sort(key=lambda x: x[0]) 
+        popped = frontier.pop(0)
+        pop_cost, pop_node = popped
+        
+        if pop_node in goals:
+            path = []
+            current_node = pop_node
+            while current_node is not None:
+                path.append(current_node)
+                for v in visited:
+                    if v[0] == current_node:
+                        current_node = v[2]
+                        break
+                    
+            path.reverse()
+            return {
+                "explored": [r[0] for r in visited],
+                "path": path,
+                "goal_reached": pop_node,
+                "path_cost": pop_cost,
+                "expanded": len(visited)
+            }
+        
+           
+        directions = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+        for direction in directions:
+            if (pop_node[0] + direction[0] >= 0 and pop_node[0] + direction[0] < n and
+                pop_node[1] + direction[1] >= 0 and pop_node[1] + direction[1] < n):
+                neighbor = (pop_node[0] + direction[0], pop_node[1] + direction[1])
+            
+                if neighbor not in walls:    
+                
+                    new_cost = pop_cost
+                    if (neighbor in costs):
+                        new_cost += costs[neighbor]
+                    else:
+                        new_cost += 1
+                        
+                    if neighbor not in [v[0] for v in visited]:
+                        frontier.append((new_cost, neighbor))
+                        visited.append((neighbor, new_cost, pop_node))
+                    else:
+                        for i in range(len(visited)):
+                            if visited[i][0] == neighbor and new_cost < visited[i][1]:
+                                visited[i] = (neighbor, new_cost, pop_node)
+                                break
+            
+         
+            
