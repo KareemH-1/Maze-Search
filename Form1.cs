@@ -5,23 +5,42 @@ using System.IO;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using System.Media;
 
 namespace Maze_Search
-{
+{   
+        
     public partial class Form1 : Form
     {
+        
         public Form1()
         {
             InitializeComponent();
             this.Load += Form1_Load;
         }
 
+        void playExploreSound()
+        {
+            SoundPlayer explorePlayer = new SoundPlayer(GetDataFolder("assets") + "\\Visited_pop.wav");
+            explorePlayer.Play();
+        }
+        void playPathSound()
+        {
+            SoundPlayer pathSound = new SoundPlayer(GetDataFolder("assets") + "\\Path_highlight.wav");
+            pathSound.Play();
+        }
+        void playReachedSound()
+        {
+            SoundPlayer ReachedSound = new SoundPlayer(GetDataFolder("assets") + "\\Path_Reached.wav");
+            ReachedSound.Play();
+        }
         private void Form1_Load(object? sender, EventArgs e)
         {
             label1.Visible = false;
-        }
 
-        private string GetDataFolder()
+        }
+        
+        private string GetDataFolder(string name ="data")
         {
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
             DirectoryInfo? currentDir = new DirectoryInfo(baseDir);
@@ -32,7 +51,7 @@ namespace Maze_Search
             }
 
             string rootDir = currentDir != null ? currentDir.FullName : baseDir;
-            string folderPath = Path.Combine(rootDir, "data");
+            string folderPath = Path.Combine(rootDir, name);
             Directory.CreateDirectory(folderPath);
             return folderPath;
         }
@@ -89,6 +108,7 @@ namespace Maze_Search
 
         private async void button1_Click(object sender, EventArgs e)
         {
+            playExploreSound();
             if (textBox1.Text.Length > 0)
             {
                 textBox1.BackColor = Color.White;
