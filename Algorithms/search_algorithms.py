@@ -50,11 +50,22 @@ def run_algorithm(algorithm):
     costs = data.get("costs")
     n = data.get("n")
     
+    if (start is None):
+        writeOutput({"error": "start must be provided"})
+        return
+    elif (goals is None):
+        writeOutput({"error": "goals must be provided"})
+        return
+    elif (n is None):
+        writeOutput({"error": "n must be provided"})
+        return
+    
     if algorithm == "UCS":
         data = UCS(start, goals, walls, costs, n)
     else:
-        raise ValueError(f"the algorithm {algorithm} isnt done")
-    
+        writeOutput({"error": f"the algorithm {algorithm} isnt done"})
+        return
+
     time = time_taken(start_time)
     data["time"] = time
     writeOutput(data)
@@ -118,5 +129,11 @@ def UCS(start, goals, walls, costs , n):
                                 visited[i] = (neighbor, new_cost, pop_node)
                                 break
             
-         
             
+    return {
+        "explored": [r[0] for r in visited],
+        "path": [],
+        "goal_reached": None,
+        "path_cost": float('inf'),
+        "expanded": len(visited)
+    }

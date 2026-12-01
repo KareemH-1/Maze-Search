@@ -3,7 +3,7 @@ from search_algorithms import UCS
 n = 10
 start = (0, 0)
 goals = [(9, 9)]
-walls = [(1, 0), (1, 1), (1, 2), (1, 3), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8)]
+walls = [(1, 0), (1, 1), (1, 2), (1, 3), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8) , (1,9)]
 costs = {(3,9):5}
 
 data = UCS(start, goals, walls, costs, n)
