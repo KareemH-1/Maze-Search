@@ -20,6 +20,7 @@ namespace Maze_Search
             public String type = "Blank";
             public Bitmap img;
         }
+
         int N = 0;
         Grid[,] Tiles;
         int XB = 20, YB = 60;
@@ -52,6 +53,7 @@ namespace Maze_Search
                     "DFS",
                     "UCS",
                     "A*",
+                    "Best First",
                     "Compare Mode"
             }
             );
@@ -92,7 +94,7 @@ namespace Maze_Search
 
             bool changed = (oldR != r || oldC != c);
 
-            if ((isMouseDown && r != -1 && c != -1) && (PlaceBlock(r, c, false) )) changed = true;
+            if ((isMouseDown && r != -1 && c != -1) && (PlaceBlock(r, c, false))) changed = true;
 
             if (changed) Invalidate();
         }
@@ -100,7 +102,7 @@ namespace Maze_Search
         {
             if (e.Button != MouseButtons.Left) return;
             isMouseDown = true;
-            if ((r != -1 && c != -1) && PlaceBlock(r, c, true) ) Invalidate();
+            if ((r != -1 && c != -1) && PlaceBlock(r, c, true)) Invalidate();
         }
 
         private void Game_MouseUp(object sender, MouseEventArgs e)
@@ -109,6 +111,7 @@ namespace Maze_Search
             r = c = -1;
             Invalidate();
         }
+
         bool PlaceBlock(int row, int col, bool isClick)
         {
             Grid cell = Tiles[row, col];
@@ -119,11 +122,11 @@ namespace Maze_Search
 
             if ((t == "Start" || t == "Goal") && !isClick) return false;
 
-            if (t != "Blank" && cell.type != "Blank") return false;
+            if (t != "Blank" && (cell.type == "Start" || cell.type == "Goal")) return false;
 
             if (t == "Start")
             {
-                for(int r =0; r < N; r++)
+                for (int r = 0; r < N; r++)
                 {
                     for (int c = 0; c < N; c++)
                     {
@@ -172,6 +175,13 @@ namespace Maze_Search
             if (Tiles == null) return;
 
             Pen p = new Pen(Color.Black, 1);
+            StringFormat sf = new StringFormat();
+            sf.Alignment = StringAlignment.Center;
+            sf.LineAlignment = StringAlignment.Center;
+            Brush costBrush = new SolidBrush(Color.FromArgb(120, Color.Gray));
+            Font costFont = new Font("Arial", 6, FontStyle.Bold);
+
+            int goalIdx = 1;
             for (int r = 0; r < N; r++)
             {
                 for (int c = 0; c < N; c++)
@@ -198,11 +208,78 @@ namespace Maze_Search
                     if (img != null)
                     {
                         g.DrawImage(img, cell.x, cell.y, cell.width, cell.height);
+
+
                     }
                     else
                     {
                         Brush b = new SolidBrush(GetColor(cell.type));
                         g.FillRectangle(b, cell.x, cell.y, cell.width, cell.height);
+                        Font labelFont = new Font("Arial", 14, FontStyle.Bold);
+                        if (cell.type == "Start")
+                        {
+                            g.DrawString(
+                                "S",
+                                labelFont,
+                                Brushes.White,
+                                new RectangleF(cell.x, cell.y, cell.width, cell.height),
+                                sf
+                            );
+                        }
+                        else if (cell.type == "Goal")
+                        {
+                            g.DrawString(
+                                $"G{goalIdx}",
+                                labelFont,
+                                Brushes.White,
+                                new RectangleF(cell.x, cell.y, cell.width, cell.height),
+                                sf
+                            );
+
+                            goalIdx++;
+                        }
+                    }
+                    if (cell.type == "Blank" || cell.type == "Water" || cell.type == "Mud")
+                    {
+                        string cost = "1";
+                        Font WaterMudFont = new Font("Arial", 8, FontStyle.Bold);
+
+                        if (cell.type == "Water")
+                        {
+                            cost = "3";
+                            Brush watercostbsh = new SolidBrush(Color.FromArgb(120, Color.White));
+                            g.DrawString(
+                                cost,
+                                WaterMudFont,
+                                watercostbsh,
+                                new RectangleF(cell.x, cell.y, cell.width, cell.height),
+                                sf
+                            );
+
+                        }
+                        else if (cell.type == "Mud")
+                        {
+
+                            cost = "5";
+                            g.DrawString(
+                                cost,
+                                WaterMudFont,
+                                costBrush,
+                                new RectangleF(cell.x, cell.y, cell.width, cell.height),
+                                sf
+                            );
+                        }
+                        else
+                        {
+                            g.DrawString(
+                                cost,
+                                costFont,
+                                costBrush,
+                                new RectangleF(cell.x, cell.y, cell.width, cell.height),
+                                sf
+                            );
+                        }
+
                     }
                     g.DrawRectangle(p, cell.x, cell.y, cell.width, cell.height);
                 }
@@ -385,5 +462,30 @@ namespace Maze_Search
 
         }
 
+        private void label6_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void trackBar1_Scroll(object sender, EventArgs e)
+        {
+            label6.Text = trackBar1.Value.ToString() + "ms";
+            //animationTimer.Interval = trackBar1.Value;
+        }
+
+        private void button1_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void button4_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void button3_Click(object sender, EventArgs e)
+        {
+
+        }
     }
 }

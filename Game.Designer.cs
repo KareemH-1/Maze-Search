@@ -45,7 +45,11 @@
             button2 = new Button();
             button3 = new Button();
             button4 = new Button();
+            trackBar1 = new TrackBar();
+            label5 = new Label();
+            label6 = new Label();
             ((System.ComponentModel.ISupportInitialize)pictureBox1).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)trackBar1).BeginInit();
             SuspendLayout();
             // 
             // label1
@@ -184,17 +188,18 @@
             // button1
             // 
             button1.BackColor = Color.Green;
-            button1.Location = new Point(1662, 458);
+            button1.Location = new Point(1663, 558);
             button1.Name = "button1";
             button1.Size = new Size(94, 29);
             button1.TabIndex = 13;
             button1.Text = "Start";
             button1.UseVisualStyleBackColor = false;
+            button1.Click += button1_Click;
             // 
             // button2
             // 
             button2.BackColor = Color.Red;
-            button2.Location = new Point(1818, 458);
+            button2.Location = new Point(1818, 558);
             button2.Name = "button2";
             button2.Size = new Size(94, 29);
             button2.TabIndex = 14;
@@ -204,33 +209,71 @@
             // 
             // button3
             // 
-            button3.Location = new Point(1663, 408);
+            button3.Location = new Point(1663, 495);
             button3.Name = "button3";
             button3.Size = new Size(94, 29);
             button3.TabIndex = 15;
             button3.Text = "Undo";
             button3.UseVisualStyleBackColor = true;
+            button3.Click += button3_Click;
             // 
             // button4
             // 
-            button4.Location = new Point(1818, 408);
+            button4.Location = new Point(1818, 495);
             button4.Name = "button4";
             button4.Size = new Size(94, 29);
             button4.TabIndex = 16;
             button4.Text = "Redo";
             button4.UseVisualStyleBackColor = true;
+            button4.Click += button4_Click;
+            // 
+            // trackBar1
+            // 
+            trackBar1.LargeChange = 50;
+            trackBar1.Location = new Point(1663, 403);
+            trackBar1.Maximum = 1000;
+            trackBar1.Minimum = 50;
+            trackBar1.Name = "trackBar1";
+            trackBar1.Size = new Size(249, 56);
+            trackBar1.SmallChange = 10;
+            trackBar1.TabIndex = 17;
+            trackBar1.TickFrequency = 50;
+            trackBar1.Value = 100;
+            trackBar1.Scroll += trackBar1_Scroll;
+            // 
+            // label5
+            // 
+            label5.AutoSize = true;
+            label5.Location = new Point(1663, 380);
+            label5.Name = "label5";
+            label5.Size = new Size(126, 20);
+            label5.TabIndex = 10;
+            label5.Text = "Speed Delay (ms)";
+            // 
+            // label6
+            // 
+            label6.AutoSize = true;
+            label6.Location = new Point(1671, 439);
+            label6.Name = "label6";
+            label6.Size = new Size(52, 20);
+            label6.TabIndex = 18;
+            label6.Text = "100ms";
+            label6.Click += label6_Click;
             // 
             // Game
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(1924, 1055);
+            Controls.Add(label6);
+            Controls.Add(trackBar1);
             Controls.Add(button4);
             Controls.Add(button3);
             Controls.Add(button2);
             Controls.Add(button1);
             Controls.Add(label4);
             Controls.Add(pictureBox1);
+            Controls.Add(label5);
             Controls.Add(label3);
             Controls.Add(comboBox1);
             Controls.Add(radioButton6);
@@ -246,6 +289,7 @@
             Name = "Game";
             Text = "Game";
             ((System.ComponentModel.ISupportInitialize)pictureBox1).EndInit();
+            ((System.ComponentModel.ISupportInitialize)trackBar1).EndInit();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -269,5 +313,8 @@
         private Button button2;
         private Button button3;
         private Button button4;
+        private TrackBar trackBar1;
+        private Label label5;
+        private Label label6;
     }
 }
