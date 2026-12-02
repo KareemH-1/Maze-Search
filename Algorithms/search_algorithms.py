@@ -70,6 +70,69 @@ def run_algorithm(algorithm):
     data["time"] = time
     writeOutput(data)
 
+def DFS(start, goals, walls,n):
+    dir = 4
+    stack = [start]
+    visited=[start]
+    parent[start]=None
+    while len(stack) > 0:
+        current_node = stack[len(stack)-1]
+        if(current_node in goals):
+            path=[]
+            goal=current_node
+            while parent[current_node] != None:
+                path.append(current_node)
+                current_node=parent[current_node]
+            path.reverse()
+            return{
+                "goal_reached": goal,
+                "path": path,
+                "explored": visited,
+                "expanded": len(visited)
+            }         
+        for(i in range(dir)):
+            if dir == 0:
+                new_loc = (current_node[0]-1,current_node[1])
+            if dir == 1:
+                new_loc = (current_node[0]+1,current_node[1])
+            if dir == 2:
+                new_loc = (current_node[0],current_node[1]-1)
+            if dir == 3:
+                new_loc = (current_node[0],current_node[1]+1)
+
+            if(new_loc[0] < 0 or new_loc[0] >= n or new_loc[1] < 0 or new_loc[1] >= n):
+                continue
+            if new_loc in walls:
+                continue
+            
+            if new_loc not in visited:
+                stack.append(new_loc)
+                visited.append(new_loc)
+                parent[new_loc]=current_node
+                break     
+    return{
+                "goal_reached": None,
+                "path": [],
+                "explored": visited,
+                "expanded": len(visited)
+            }
+
+'''function DFS(start, goals)  
+stack ← [start]; 
+visited ← {start}; 
+parent[start] ← ∅
+
+if start is a goal then return start
+while stack is not empty do
+u ← TOP(stack) // look, do not remove
+if u has an unvisited child v then // left → right
+PUSH(v); add v to visited; parent[v] ← u
+if v is a goal then return path to v
+else
+POP(stack) // backtrack
+return failure
+'''
+
 
 def UCS(start, goals, walls, costs , n):
     #start (x,y)
