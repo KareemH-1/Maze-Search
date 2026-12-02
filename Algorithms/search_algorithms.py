@@ -137,3 +137,88 @@ def UCS(start, goals, walls, costs , n):
         "path_cost": float('inf'),
         "expanded": len(visited)
     }
+
+
+def BFS(start, goals, walls, costs , n):
+    # start (x,y)
+    # goals [(x,y), ....]
+    # walls [(x,y), ....]
+    # costs {(x,y): cost, ....}
+    # n: the size of the grid
+
+    frontier = [start]
+    visited = [(start, 0, None)]  # (node, cost, parent)
+
+    explored = []
+
+    while len(frontier) > 0:
+
+        pop_node = frontier.pop(0)
+
+        explored.append(pop_node)
+
+        if pop_node in goals:
+
+            path = []
+            current_node = pop_node
+
+            while current_node is not None:
+                path.append(current_node)
+
+                for v in visited:
+                    if v[0] == current_node:
+                        current_node = v[2]
+                        break
+
+            path.reverse()
+
+            for v in visited:
+                if v[0] == pop_node:
+                    pop_cost = v[1]
+                    break
+
+            return {
+                "explored": explored,
+                "path": path,
+                "goal_reached": pop_node,
+                "path_cost": pop_cost,
+                "expanded": len(explored)
+            }
+        
+        directions = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+        for direction in directions:
+           if (pop_node[0] + direction[0] >= 0 and
+                pop_node[0] + direction[0] < n and
+                pop_node[1] + direction[1] >= 0 and
+                pop_node[1] + direction[1] < n):
+
+                neighbor = (
+                    pop_node[0] + direction[0],
+                    pop_node[1] + direction[1]
+                )
+
+                if neighbor not in walls:
+
+                    if neighbor not in [v[0] for v in visited]:
+
+                        for v in visited:
+                            if v[0] == pop_node:
+                                new_cost = v[1]
+                                break
+
+                        if neighbor in costs:
+                            new_cost += costs[neighbor]
+                        else:
+                            new_cost += 1
+
+                        frontier.append(neighbor)
+
+                        visited.append((neighbor, new_cost, pop_node))
+
+    return {
+        "explored": explored,
+        "path": [],
+        "goal_reached": None,
+        "path_cost": float('inf'),
+        "expanded": len(explored)
+    }
