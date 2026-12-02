@@ -41,9 +41,11 @@ def a_star(start, goals, neighbors, cost, h):
     }
 '''
 
-def run_algorithm(algorithm):
+def run_algorithm():
     start_time = start_timer()
     data = readData()
+    algorithm = data.get("algorithm")
+    
     start = data.get("start")
     goals = data.get("goals")
     walls = data.get("walls")
@@ -62,6 +64,10 @@ def run_algorithm(algorithm):
     
     if algorithm == "UCS":
         data = UCS(start, goals, walls, costs, n)
+    elif algorithm == "DFS":
+        data = DFS(start, goals, walls, costs, n)
+    elif algorithm == "BFS":
+        data = BFS(start, goals, walls, costs, n)    
     else:
         writeOutput({"error": f"the algorithm {algorithm} isnt done"})
         return
@@ -70,10 +76,12 @@ def run_algorithm(algorithm):
     data["time"] = time
     writeOutput(data)
 
-def DFS(start, goals, walls,n):
+def DFS(start, goals, walls, costs,n):
     dir = 4
     stack = [start]
     visited=[start]
+    parent = {}
+    path_cost = 0
     parent[start]=None
     while len(stack) > 0:
         current_node = stack[len(stack)-1]
@@ -83,21 +91,26 @@ def DFS(start, goals, walls,n):
             while parent[current_node] != None:
                 path.append(current_node)
                 current_node=parent[current_node]
+            if current_node not in path:
+                path.append(current_node)
+                
             path.reverse()
             return{
                 "goal_reached": goal,
                 "path": path,
+                "path_cost": path_cost,
                 "explored": visited,
                 "expanded": len(visited)
-            }         
-        for(i in range(dir)):
-            if dir == 0:
+            }
+                     
+        for i in range(dir):
+            if i == 0:
                 new_loc = (current_node[0]-1,current_node[1])
-            if dir == 1:
+            if i == 1:
                 new_loc = (current_node[0]+1,current_node[1])
-            if dir == 2:
+            if i == 2:
                 new_loc = (current_node[0],current_node[1]-1)
-            if dir == 3:
+            if i == 3:
                 new_loc = (current_node[0],current_node[1]+1)
 
             if(new_loc[0] < 0 or new_loc[0] >= n or new_loc[1] < 0 or new_loc[1] >= n):
@@ -107,12 +120,20 @@ def DFS(start, goals, walls,n):
             
             if new_loc not in visited:
                 stack.append(new_loc)
+                if new_loc in costs:
+                    path_cost += costs[new_loc]
+                else:
+                    path_cost += 1
+                    
                 visited.append(new_loc)
                 parent[new_loc]=current_node
                 break     
+        else:
+            stack.pop()
     return{
                 "goal_reached": None,
                 "path": [],
+                "path_cost": float('inf'),
                 "explored": visited,
                 "expanded": len(visited)
             }
