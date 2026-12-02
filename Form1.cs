@@ -8,15 +8,28 @@ using System.Windows.Forms;
 using System.Media;
 
 namespace Maze_Search
-{   
-        
+{
+
     public partial class Form1 : Form
     {
-        
+
         public Form1()
         {
             InitializeComponent();
             this.Load += Form1_Load;
+            this.MouseDown += Form1_MouseDown;
+
+        }
+        void Form1_MouseDown(object sender, MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Left)
+            {
+                playPathSound();
+            }
+            else if (e.Button == MouseButtons.Right)
+            {
+                playReachedSound();
+            }
         }
 
         void playExploreSound()
@@ -36,11 +49,11 @@ namespace Maze_Search
         }
         private void Form1_Load(object? sender, EventArgs e)
         {
-            label1.Visible = false;
+            label1.Visible = true;
 
         }
-        
-        private string GetDataFolder(string name ="data")
+
+        private string GetDataFolder(string name = "data")
         {
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
             DirectoryInfo? currentDir = new DirectoryInfo(baseDir);
@@ -108,44 +121,19 @@ namespace Maze_Search
 
         private async void button1_Click(object sender, EventArgs e)
         {
-            playExploreSound();
-            if (textBox1.Text.Length > 0)
-            {
-                textBox1.BackColor = Color.White;
-                button1.Enabled = false;
-
-                try
-                {
-                    algorithmData data = new algorithmData { name = textBox1.Text };
-                    sendJson(data);
-
-                    await RunPythonScript(@"algorithms\search_algorithms.py");
-
-                    algorithmOutput? result = readJson("output.json");
-                    if (result != null)
-                    {
-                        label1.Text = result.output;
-                        label1.Visible = true;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show(ex.Message, "Execution Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
-                finally
-                {
-                    button1.Enabled = true;
-                }
-            }
-            else
-            {
-                textBox1.BackColor = Color.Red;
-            }
+            Game game = new Game();
+            game.Show();
+            this.Hide();
         }
 
-        private void textBox1_TextChanged(object sender, EventArgs e)
+        private void label1_Click(object sender, EventArgs e)
         {
-            textBox1.BackColor = Color.White;
+
+        }
+
+        private void button2_Click(object sender, EventArgs e)
+        {
+            Close();
         }
     }
 

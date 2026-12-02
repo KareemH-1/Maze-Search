@@ -30,42 +30,45 @@
         {
             label1 = new Label();
             button1 = new Button();
-            textBox1 = new TextBox();
+            button2 = new Button();
             SuspendLayout();
             // 
             // label1
             // 
             label1.AutoSize = true;
-            label1.Location = new Point(361, 72);
+            label1.Location = new Point(296, 73);
             label1.Name = "label1";
-            label1.Size = new Size(50, 20);
+            label1.Size = new Size(60, 20);
             label1.TabIndex = 0;
-            label1.Text = "label1";
+            label1.Text = "PacMan";
+            label1.Click += label1_Click;
             // 
             // button1
             // 
-            button1.Location = new Point(342, 279);
+            button1.Location = new Point(120, 240);
             button1.Name = "button1";
             button1.Size = new Size(94, 29);
             button1.TabIndex = 1;
-            button1.Text = "test";
+            button1.Text = "Play";
             button1.UseVisualStyleBackColor = true;
             button1.Click += button1_Click;
             // 
-            // textBox1
+            // button2
             // 
-            textBox1.Location = new Point(327, 224);
-            textBox1.Name = "textBox1";
-            textBox1.Size = new Size(125, 27);
-            textBox1.TabIndex = 2;
-            textBox1.TextChanged += textBox1_TextChanged;
+            button2.Location = new Point(385, 240);
+            button2.Name = "button2";
+            button2.Size = new Size(94, 29);
+            button2.TabIndex = 2;
+            button2.Text = "Exit";
+            button2.UseVisualStyleBackColor = true;
+            button2.Click += button2_Click;
             // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(800, 450);
-            Controls.Add(textBox1);
+            ClientSize = new Size(735, 429);
+            Controls.Add(button2);
             Controls.Add(button1);
             Controls.Add(label1);
             Name = "Form1";
@@ -78,6 +81,6 @@
 
         private Label label1;
         private Button button1;
-        private TextBox textBox1;
+        private Button button2;
     }
 }
