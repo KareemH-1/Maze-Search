@@ -21,6 +21,18 @@ namespace Maze_Search
             public Bitmap img;
         }
 
+        class CellChange
+        {
+            public Grid Cell;
+            public string Type;
+
+            public CellChange(Grid cell, string type)
+            {
+                Cell = cell;
+                Type = type;
+            }
+        }
+
         int N = 0;
         Grid[,] Tiles;
         int XB = 20, YB = 60;
@@ -30,6 +42,8 @@ namespace Maze_Search
         int r = -1, c = -1;
         bool isMouseDown = false;
         Bitmap imgWall, imgMud, imgWater;
+        List<CellChange> undoHistory = new List<CellChange>();
+        List<CellChange> redoHistory = new List<CellChange>();
         void LoadImages()
         {
             string dir = GetDataFolder("assets");
@@ -42,6 +56,9 @@ namespace Maze_Search
             InitializeComponent();
             this.WindowState = FormWindowState.Maximized;
             this.DoubleBuffered = true;
+            this.KeyPreview = true;
+            this.KeyDown += Game_KeyDown;
+            UpdateHistoryButtons();
             this.Paint += Game_Paint;
             this.MouseDown += Game_MouseDown;
             this.MouseMove += Game_MouseMove;
@@ -112,6 +129,73 @@ namespace Maze_Search
             Invalidate();
         }
 
+        private void ChangeCellType(Grid cell, string type)
+        {
+            if (cell.type == type) return;
+
+            undoHistory.Add(new CellChange(cell, cell.type));
+            redoHistory.Clear();
+            cell.type = type;
+            UpdateHistoryButtons();
+        }
+
+        private void UndoCellChange()
+        {
+            if (undoHistory.Count == 0) return;
+
+            CellChange change = undoHistory[undoHistory.Count - 1];
+            undoHistory.RemoveAt(undoHistory.Count - 1);
+            redoHistory.Add(new CellChange(change.Cell, change.Cell.type));
+            change.Cell.type = change.Type;
+            UpdateHistoryButtons();
+            Invalidate();
+        }
+
+        private void RedoCellChange()
+        {
+            if (redoHistory.Count == 0) return;
+
+            CellChange change = redoHistory[redoHistory.Count - 1];
+            redoHistory.RemoveAt(redoHistory.Count - 1);
+            undoHistory.Add(new CellChange(change.Cell, change.Cell.type));
+            change.Cell.type = change.Type;
+            UpdateHistoryButtons();
+            Invalidate();
+        }
+
+        private void UpdateHistoryButtons()
+        {
+            if (undoHistory.Count > 0)
+            {
+                button3.Enabled = true;
+            }
+            else
+            {
+                button3.Enabled = false;
+            }
+
+            if (redoHistory.Count > 0)
+            {
+                button4.Enabled = true;
+            }
+            else
+            {
+                button4.Enabled = false;
+            }
+        }
+
+        private void Game_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Control && e.KeyCode == Keys.Z)
+            {
+                UndoCellChange();
+            }
+            else if (e.Control && e.KeyCode == Keys.Y)
+            {
+                RedoCellChange();
+            }
+        }
+
         bool PlaceBlock(int row, int col, bool isClick)
         {
             Grid cell = Tiles[row, col];
@@ -132,13 +216,13 @@ namespace Maze_Search
                     {
                         if (Tiles[r, c].type == "Start")
                         {
-                            Tiles[r, c].type = "Blank";
+                            ChangeCellType(Tiles[r, c], "Blank");
                             break;
                         }
                     }
                 }
             }
-            cell.type = t;
+            ChangeCellType(cell, t);
             return true;
         }
         private void Game_Paint(object sender, PaintEventArgs e)
@@ -292,7 +376,18 @@ namespace Maze_Search
             int startY = Tiles[0, 0].y;
 
             Font font = new Font("system", 16f, FontStyle.Bold);
-            g.DrawString($"Grid: {N}x{N}", font, Brushes.Black, startX, startY - 50);
+            string gridLabel = $"Grid: {N}x{N}";
+            g.DrawString(gridLabel, font, Brushes.Black, startX, startY - 50);
+
+            int legendX = startX + (int)g.MeasureString(gridLabel, font).Width + 16;
+            int legendY = startY - 44;
+            legendX = DrawLegendItem(g, legendX, legendY, "Blank", Color.White);
+            legendX = DrawLegendItem(g, legendX, legendY, "Start", GetColor("Start"));
+            legendX = DrawLegendItem(g, legendX, legendY, "Goal", GetColor("Goal"));
+            legendX = DrawLegendItem(g, legendX, legendY, "Wall", Color.White, imgWall);
+            legendX = DrawLegendItem(g, legendX, legendY, "Mud", GetColor("Mud"), imgMud);
+            DrawLegendItem(g, legendX, legendY, "Water", GetColor("Water"), imgWater);
+
             int padding = 4;
             Pen borderP = new Pen(Color.Black, 12);
 
@@ -303,6 +398,29 @@ namespace Maze_Search
             g.DrawLine(borderP, startX + totalW, startY - padding, startX + totalW, startY + totalH + padding);
 
         }
+
+        private int DrawLegendItem(Graphics g, int x, int y, string name, Color color, Bitmap image = null)
+        {
+            Rectangle swatch = new Rectangle(x, y, 26, 16);
+            if (image == null)
+            {
+                Brush brush = new SolidBrush(color);
+                g.FillRectangle(brush, swatch);
+                brush.Dispose();
+            }
+            else
+            {
+                g.DrawImage(image, swatch);
+            }
+
+            Pen white = new Pen(Color.White, 5);
+            g.DrawRectangle(white, swatch);
+            white.Dispose();
+            Font legendFont = SystemFonts.DefaultFont;
+            g.DrawString(name, legendFont, Brushes.Black, x + 26 + 5, y);
+            return x + 31 + (int)g.MeasureString(name, legendFont).Width + 10;
+        }
+
         Color GetColor(string type)
         {
             switch (type)
@@ -409,7 +527,7 @@ namespace Maze_Search
             {
                 for (int j = 0; j < N; j++)
                 {
-                    Tiles[i, j].type = "Blank";
+                    ChangeCellType(Tiles[i, j], "Blank");
                 }
             }
             Invalidate();
@@ -443,6 +561,9 @@ namespace Maze_Search
 
                 N = nc;
                 createGrid();
+                undoHistory.Clear();
+                redoHistory.Clear();
+                UpdateHistoryButtons();
                 Invalidate();
             }
         }
@@ -480,12 +601,12 @@ namespace Maze_Search
 
         private void button4_Click(object sender, EventArgs e)
         {
-
+            RedoCellChange();
         }
 
         private void button3_Click(object sender, EventArgs e)
         {
-
+            UndoCellChange();
         }
     }
 }
