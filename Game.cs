@@ -61,6 +61,7 @@ namespace Maze_Search
         void DrawGrid(Graphics g)
         {
             if (Tiles == null) return;
+
             Pen p = new Pen(Color.Black, 1);
             for(int r = 0;r<N;r++)
             {
@@ -72,6 +73,26 @@ namespace Maze_Search
                     g.DrawRectangle(p, cell.x, cell.y, cell.width, cell.height);
                 }
             }
+
+            int totalW = (N) * Tiles[0, 0].width;
+            int totalH = (N) * Tiles[0, 0].height;
+
+            int startX = Tiles[0, 0].x;
+            int startY = Tiles[0, 0].y;
+
+            Font font = new Font("system", 16f, FontStyle.Bold);
+            g.DrawString($"Grid: {N}x{N}", font, Brushes.Black , startX , startY - 50);
+            int padding = 4;
+            Pen borderP = new Pen(Color.Black, 12);
+
+            g.DrawLine(borderP, startX - padding, startY, startX + totalW + padding , startY);
+            g.DrawLine(borderP, startX - padding, startY + totalH, startX + totalW + padding, startY + totalH);
+            
+            g.DrawLine(borderP, startX, startY - padding, startX, startY + totalH + padding);
+            g.DrawLine(borderP, startX + totalW , startY - padding, startX + totalW, startY + totalH + padding);
+
+
+
 
             //MessageBox.Show("Grid size: " + N.ToString() + "x" + N.ToString());
         }
@@ -100,7 +121,7 @@ namespace Maze_Search
             }
             else
             {
-                MessageBox.Show("Please enter a number between 5 and 12.");
+                MessageBox.Show("Please enter a number between 5 and 20.");
             }
 
         }

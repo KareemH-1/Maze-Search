@@ -36,31 +36,38 @@
             // label1
             // 
             label1.AutoSize = true;
-            label1.Location = new Point(296, 73);
+            label1.Font = new Font("Yu Gothic", 22.2F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            label1.Location = new Point(225, 51);
             label1.Name = "label1";
-            label1.Size = new Size(60, 20);
+            label1.Size = new Size(254, 48);
             label1.TabIndex = 0;
-            label1.Text = "PacMan";
+            label1.Text = "Maze Search";
             label1.Click += label1_Click;
             // 
             // button1
             // 
-            button1.Location = new Point(120, 240);
+            button1.BackColor = Color.FromArgb(0, 192, 0);
+            button1.Font = new Font("Yu Gothic", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            button1.ForeColor = Color.White;
+            button1.Location = new Point(271, 192);
             button1.Name = "button1";
-            button1.Size = new Size(94, 29);
+            button1.Size = new Size(158, 40);
             button1.TabIndex = 1;
-            button1.Text = "Play";
-            button1.UseVisualStyleBackColor = true;
+            button1.Text = "Start";
+            button1.UseVisualStyleBackColor = false;
             button1.Click += button1_Click;
             // 
             // button2
             // 
-            button2.Location = new Point(385, 240);
+            button2.BackColor = Color.FromArgb(192, 0, 0);
+            button2.Font = new Font("Yu Gothic", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            button2.ForeColor = Color.White;
+            button2.Location = new Point(271, 250);
             button2.Name = "button2";
-            button2.Size = new Size(94, 29);
+            button2.Size = new Size(158, 40);
             button2.TabIndex = 2;
             button2.Text = "Exit";
-            button2.UseVisualStyleBackColor = true;
+            button2.UseVisualStyleBackColor = false;
             button2.Click += button2_Click;
             // 
             // Form1
@@ -72,7 +79,7 @@
             Controls.Add(button1);
             Controls.Add(label1);
             Name = "Form1";
-            Text = "Form1";
+            Text = "Maze Search";
             ResumeLayout(false);
             PerformLayout();
         }
