@@ -36,7 +36,7 @@ namespace Maze_Search
             }
         }
 
-        int N = 0;
+        int N = 5;
         Grid[,] Tiles;
         int XB = 20, YB = 60;
         int cx, cy;
@@ -65,11 +65,14 @@ namespace Maze_Search
             this.KeyPreview = true;
             this.KeyDown += Game_KeyDown;
             UpdateHistoryButtons();
+            this.Load += Game_Load;
             this.Paint += Game_Paint;
             this.MouseDown += Game_MouseDown;
             this.MouseMove += Game_MouseMove;
             this.MouseUp += Game_MouseUp;
             textBox1.KeyDown += textBox1_KeyDown;
+            this.BackColor = Color.FromArgb(252, 250, 248);
+
             comboBox1.Items.AddRange(new string[]
             {
                     "BFS",
@@ -85,6 +88,14 @@ namespace Maze_Search
             LoadImages();
             pictureBox1.SizeMode = PictureBoxSizeMode.Zoom;
         }
+
+        private void Game_Load(object? sender, EventArgs e)
+        {
+            createGrid();
+            textBox1.Text = 5.ToString();
+            this.Invalidate();
+        }
+
         private string GetDataFolder(string name = "data")
         {
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
@@ -262,9 +273,25 @@ namespace Maze_Search
         private void Game_Paint(object sender, PaintEventArgs e)
         {
             DrawGrid(e.Graphics);
+            DrawContainer(e.Graphics);
             DrawCursor(e.Graphics);
+
+            
+
         }
 
+        void DrawContainer(Graphics g)
+        {
+            int available = Math.Min(ClientSize.Height - 2 * YB, ClientSize.Width - XB);
+            
+            int totalH = available;
+            int width = 200;
+
+            int startX = available + XB + 50;
+            int startY = YB;
+
+            g.DrawRectangle(Pens.Black, new Rectangle(startX, startY, width, totalH));
+        }
         void DrawCursor(Graphics g)
         {
             if (eX == -1 || eY == -1) return;
@@ -293,6 +320,7 @@ namespace Maze_Search
         }
         void createGrid()
         {
+
             Tiles = new Grid[N, N];
             int available = Math.Min(ClientSize.Height - 2 * YB, ClientSize.Width - XB);
             cx = cy = Math.Max(10, available / N);
@@ -318,139 +346,148 @@ namespace Maze_Search
 
         void DrawGrid(Graphics g)
         {
-            if (Tiles == null) return;
 
-            Pen p = new Pen(Color.Black, 1);
-            StringFormat sf = new StringFormat();
-            sf.Alignment = StringAlignment.Center;
-            sf.LineAlignment = StringAlignment.Center;
-            Brush costBrush = new SolidBrush(Color.FromArgb(120, Color.Gray));
-            Font costFont = new Font("Arial", 6, FontStyle.Bold);
+            int available = Math.Min(ClientSize.Height - 2 * YB, ClientSize.Width - XB);
+  
+            int totalW = available;
+            int totalH = available;
 
-            int goalIdx = 1;
-            for (int r = 0; r < N; r++)
+            int startX = XB;
+            int startY = YB;
+
+            int padding = 4;
+
+
+            if (Tiles != null)
             {
-                for (int c = 0; c < N; c++)
+
+                Pen p = new Pen(Color.Black, 1);
+                StringFormat sf = new StringFormat();
+                sf.Alignment = StringAlignment.Center;
+                sf.LineAlignment = StringAlignment.Center;
+                Brush costBrush = new SolidBrush(Color.FromArgb(120, Color.Gray));
+                Font costFont = new Font("Arial", 6, FontStyle.Bold);
+
+                int goalIdx = 1;
+                for (int r = 0; r < N; r++)
                 {
-                    Grid cell = Tiles[r, c];
-                    Bitmap img;
-                    if (cell.type == "Wall")
+                    for (int c = 0; c < N; c++)
                     {
-                        img = imgWall;
-                    }
-                    else if (cell.type == "Mud")
-                    {
-                        img = imgMud;
-                    }
-                    else if (cell.type == "Water")
-                    {
-                        img = imgWater;
-                    }
-                    else
-                    {
-                        img = null;
-                    }
-
-                    if (img != null)
-                    {
-                        g.DrawImage(img, cell.x, cell.y, cell.width, cell.height);
-
-
-                    }
-                    else
-                    {
-                        Brush b = new SolidBrush(GetColor(cell.type));
-                        g.FillRectangle(b, cell.x, cell.y, cell.width, cell.height);
-                        Font labelFont = new Font("Arial", 14, FontStyle.Bold);
-                        if (cell.type == "Start")
+                        Grid cell = Tiles[r, c];
+                        Bitmap img;
+                        if (cell.type == "Wall")
                         {
-                            g.DrawString(
-                                "S",
-                                labelFont,
-                                Brushes.White,
-                                new RectangleF(cell.x, cell.y, cell.width, cell.height),
-                                sf
-                            );
-                        }
-                        else if (cell.type == "Goal")
-                        {
-                            g.DrawString(
-                                $"G{goalIdx}",
-                                labelFont,
-                                Brushes.White,
-                                new RectangleF(cell.x, cell.y, cell.width, cell.height),
-                                sf
-                            );
-
-                            goalIdx++;
-                        }
-                    }
-                    if (cell.type == "Blank" || cell.type == "Water" || cell.type == "Mud")
-                    {
-                        string cost = "1";
-                        Font WaterMudFont = new Font("Arial", 8, FontStyle.Bold);
-
-                        if (cell.type == "Water")
-                        {
-                            cost = "3";
-                            Brush watercostbsh = new SolidBrush(Color.FromArgb(120, Color.White));
-                            g.DrawString(
-                                cost,
-                                WaterMudFont,
-                                watercostbsh,
-                                new RectangleF(cell.x, cell.y, cell.width, cell.height),
-                                sf
-                            );
-
+                            img = imgWall;
                         }
                         else if (cell.type == "Mud")
                         {
-
-                            cost = "5";
-                            g.DrawString(
-                                cost,
-                                WaterMudFont,
-                                costBrush,
-                                new RectangleF(cell.x, cell.y, cell.width, cell.height),
-                                sf
-                            );
+                            img = imgMud;
+                        }
+                        else if (cell.type == "Water")
+                        {
+                            img = imgWater;
                         }
                         else
                         {
-                            g.DrawString(
-                                cost,
-                                costFont,
-                                costBrush,
-                                new RectangleF(cell.x, cell.y, cell.width, cell.height),
-                                sf
-                            );
+                            img = null;
                         }
 
+                        if (img != null)
+                        {
+                            g.DrawImage(img, cell.x, cell.y, cell.width, cell.height);
+
+
+                        }
+                        else
+                        {
+                            Brush b = new SolidBrush(GetColor(cell.type));
+                            g.FillRectangle(b, cell.x, cell.y, cell.width, cell.height);
+                            Font labelFont = new Font("Arial", 14, FontStyle.Bold);
+                            if (cell.type == "Start")
+                            {
+                                g.DrawString(
+                                    "S",
+                                    labelFont,
+                                    Brushes.White,
+                                    new RectangleF(cell.x, cell.y, cell.width, cell.height),
+                                    sf
+                                );
+                            }
+                            else if (cell.type == "Goal")
+                            {
+                                g.DrawString(
+                                    $"G{goalIdx}",
+                                    labelFont,
+                                    Brushes.White,
+                                    new RectangleF(cell.x, cell.y, cell.width, cell.height),
+                                    sf
+                                );
+
+                                goalIdx++;
+                            }
+                        }
+                        if (cell.type == "Blank" || cell.type == "Water" || cell.type == "Mud")
+                        {
+                            string cost = "1";
+                            Font WaterMudFont = new Font("Arial", 8, FontStyle.Bold);
+
+                            if (cell.type == "Water")
+                            {
+                                cost = "3";
+                                Brush watercostbsh = new SolidBrush(Color.FromArgb(120, Color.White));
+                                g.DrawString(
+                                    cost,
+                                    WaterMudFont,
+                                    watercostbsh,
+                                    new RectangleF(cell.x, cell.y, cell.width, cell.height),
+                                    sf
+                                );
+
+                            }
+                            else if (cell.type == "Mud")
+                            {
+
+                                cost = "5";
+                                g.DrawString(
+                                    cost,
+                                    WaterMudFont,
+                                    costBrush,
+                                    new RectangleF(cell.x, cell.y, cell.width, cell.height),
+                                    sf
+                                );
+                            }
+                            else
+                            {
+                                g.DrawString(
+                                    cost,
+                                    costFont,
+                                    costBrush,
+                                    new RectangleF(cell.x, cell.y, cell.width, cell.height),
+                                    sf
+                                );
+                            }
+
+                        }
+                        g.DrawRectangle(p, cell.x, cell.y, cell.width, cell.height);
                     }
-                    g.DrawRectangle(p, cell.x, cell.y, cell.width, cell.height);
                 }
+
+
+
+                Font font = new Font("system", 16f, FontStyle.Bold);
+                string gridLabel = $"Grid: {N}x{N}";
+                g.DrawString(gridLabel, font, Brushes.Black, startX, startY - 50);
+
+                int legendX = startX + (int)g.MeasureString(gridLabel, font).Width + 16;
+                int legendY = startY - 44;
+                legendX = DrawLegendItem(g, legendX, legendY, "Blank", Color.White);
+                legendX = DrawLegendItem(g, legendX, legendY, "Start", GetColor("Start"));
+                legendX = DrawLegendItem(g, legendX, legendY, "Goal", GetColor("Goal"));
+                legendX = DrawLegendItem(g, legendX, legendY, "Wall", Color.White, imgWall);
+                legendX = DrawLegendItem(g, legendX, legendY, "Mud", GetColor("Mud"), imgMud);
+                DrawLegendItem(g, legendX, legendY, "Water", GetColor("Water"), imgWater);
+
             }
-
-            int totalW = (N) * Tiles[0, 0].width;
-            int totalH = (N) * Tiles[0, 0].height;
-
-            int startX = Tiles[0, 0].x;
-            int startY = Tiles[0, 0].y;
-
-            Font font = new Font("system", 16f, FontStyle.Bold);
-            string gridLabel = $"Grid: {N}x{N}";
-            g.DrawString(gridLabel, font, Brushes.Black, startX, startY - 50);
-
-            int legendX = startX + (int)g.MeasureString(gridLabel, font).Width + 16;
-            int legendY = startY - 44;
-            legendX = DrawLegendItem(g, legendX, legendY, "Blank", Color.White);
-            legendX = DrawLegendItem(g, legendX, legendY, "Start", GetColor("Start"));
-            legendX = DrawLegendItem(g, legendX, legendY, "Goal", GetColor("Goal"));
-            legendX = DrawLegendItem(g, legendX, legendY, "Wall", Color.White, imgWall);
-            legendX = DrawLegendItem(g, legendX, legendY, "Mud", GetColor("Mud"), imgMud);
-            DrawLegendItem(g, legendX, legendY, "Water", GetColor("Water"), imgWater);
-
-            int padding = 4;
             Pen borderP = new Pen(Color.Black, 12);
 
             g.DrawLine(borderP, startX - padding, startY, startX + totalW + padding, startY);
@@ -458,6 +495,7 @@ namespace Maze_Search
 
             g.DrawLine(borderP, startX, startY - padding, startX, startY + totalH + padding);
             g.DrawLine(borderP, startX + totalW, startY - padding, startX + totalW, startY + totalH + padding);
+
 
         }
 
@@ -727,6 +765,8 @@ namespace Maze_Search
             await RunPythonScript(Path.Combine("Algorithms", "search_algorithms.py"));
 
             algorithmOutput output = readJson();
+           
+
             if (output.error != "")
             {
                 MessageBox.Show(output.error);

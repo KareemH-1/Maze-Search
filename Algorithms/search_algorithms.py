@@ -2,6 +2,7 @@ from read_algo_inp import readData
 from output import writeOutput
 from time_taken import start_timer, time_taken
 
+'''
 def test_readData():
     start_time = start_timer()
     data = readData()
@@ -11,7 +12,7 @@ def test_readData():
     output = f"Python received {name}. Algorithm completed in {time}"
     data = {"output": output}
     writeOutput(data)
-
+'''
 
 
 '''
