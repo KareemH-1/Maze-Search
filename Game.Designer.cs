@@ -48,6 +48,7 @@
             trackBar1 = new TrackBar();
             label5 = new Label();
             label6 = new Label();
+            button5 = new Button();
             ((System.ComponentModel.ISupportInitialize)pictureBox1).BeginInit();
             ((System.ComponentModel.ISupportInitialize)trackBar1).BeginInit();
             SuspendLayout();
@@ -131,10 +132,10 @@
             radioButton5.AutoSize = true;
             radioButton5.Location = new Point(1663, 176);
             radioButton5.Name = "radioButton5";
-            radioButton5.Size = new Size(60, 24);
+            radioButton5.Size = new Size(123, 24);
             radioButton5.TabIndex = 7;
             radioButton5.TabStop = true;
-            radioButton5.Text = "Mud";
+            radioButton5.Text = "Mud (+5 cost)";
             radioButton5.UseVisualStyleBackColor = true;
             radioButton5.CheckedChanged += radioButton5_CheckedChanged;
             // 
@@ -143,10 +144,10 @@
             radioButton6.AutoSize = true;
             radioButton6.Location = new Point(1662, 206);
             radioButton6.Name = "radioButton6";
-            radioButton6.Size = new Size(69, 24);
+            radioButton6.Size = new Size(132, 24);
             radioButton6.TabIndex = 8;
             radioButton6.TabStop = true;
-            radioButton6.Text = "Water";
+            radioButton6.Text = "Water (+3 cost)";
             radioButton6.UseVisualStyleBackColor = true;
             radioButton6.CheckedChanged += radioButton6_CheckedChanged;
             // 
@@ -188,9 +189,9 @@
             // button1
             // 
             button1.BackColor = Color.Green;
-            button1.Location = new Point(1663, 558);
+            button1.Location = new Point(1663, 594);
             button1.Name = "button1";
-            button1.Size = new Size(94, 29);
+            button1.Size = new Size(249, 46);
             button1.TabIndex = 13;
             button1.Text = "Start";
             button1.UseVisualStyleBackColor = false;
@@ -199,7 +200,7 @@
             // button2
             // 
             button2.BackColor = Color.Red;
-            button2.Location = new Point(1818, 558);
+            button2.Location = new Point(1818, 544);
             button2.Name = "button2";
             button2.Size = new Size(94, 29);
             button2.TabIndex = 14;
@@ -260,11 +261,24 @@
             label6.Text = "100ms";
             label6.Click += label6_Click;
             // 
+            // button5
+            // 
+            button5.BackColor = Color.Yellow;
+            button5.ForeColor = SystemColors.ActiveCaptionText;
+            button5.Location = new Point(1664, 544);
+            button5.Name = "button5";
+            button5.Size = new Size(93, 29);
+            button5.TabIndex = 19;
+            button5.Text = "Randomize";
+            button5.UseVisualStyleBackColor = false;
+            button5.Click += button5_Click;
+            // 
             // Game
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(1924, 1055);
+            Controls.Add(button5);
             Controls.Add(label6);
             Controls.Add(trackBar1);
             Controls.Add(button4);
@@ -316,5 +330,6 @@
         private TrackBar trackBar1;
         private Label label5;
         private Label label6;
+        private Button button5;
     }
 }

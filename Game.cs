@@ -19,7 +19,7 @@ namespace Maze_Search
     {
         class Pacman
         {
-            public int x,y , width , height;
+            public int x, y, width, height;
             public int pathIdx = 0;
             public char dir = 'r';
 
@@ -33,7 +33,7 @@ namespace Maze_Search
                 if (animation.Count == 0) return null;
 
                 Bitmap frame;
-                if(doAnimation == false)
+                if (doAnimation == false)
                 {
                     frame = animation[0];
                 }
@@ -104,6 +104,7 @@ namespace Maze_Search
         List<CellChange> redoHistory = new List<CellChange>();
 
         int eX = -1, eY = -1;
+        int hoverX = -1, hoverY = -1;
 
         private int GetGridTop()
         {
@@ -175,6 +176,9 @@ namespace Maze_Search
         private void Game_MouseMove(object sender, MouseEventArgs e)
         {
             int oldEX = eX, oldEY = eY;
+            int oldHoverX = hoverX, oldHoverY = hoverY;
+            hoverX = e.X;
+            hoverY = e.Y;
             if (Tiles != null && Tiles.Length > 0 && currentBlock != "None")
             {
                 int x = Tiles[0, 0].x;
@@ -215,7 +219,8 @@ namespace Maze_Search
                 r = c = -1;
             }
 
-            bool changed = oldR != r || oldC != c || oldEX != eX || oldEY != eY;
+            bool changed = oldR != r || oldC != c || oldEX != eX || oldEY != eY ||
+                oldHoverX != hoverX || oldHoverY != hoverY;
 
             if ((isMouseDown && r != -1 && c != -1) && (PlaceBlock(r, c, false))) changed = true;
 
@@ -336,8 +341,7 @@ namespace Maze_Search
             DrawGrid(e.Graphics);
             DrawContainer(e.Graphics);
             DrawCursor(e.Graphics);
-
-            
+            DrawCellCoordinates(e.Graphics);
 
         }
 
@@ -346,7 +350,7 @@ namespace Maze_Search
             int available = ClientSize.Height - GetGridTop() - gridBottomMargin - gridBorderThickness;
             int availableWidth = ClientSize.Width - XB;
             if (availableWidth < available) available = availableWidth;
-            
+
             int totalH = available;
             int width = 200;
 
@@ -380,6 +384,32 @@ namespace Maze_Search
                 g.FillRectangle(brush, preview);
                 brush.Dispose();
             }
+        }
+        void DrawCellCoordinates(Graphics g)
+        {
+            if (r == -1 || c == -1 || hoverX == -1 || hoverY == -1) return;
+
+            string coordinates = $"({r},{c})";
+            int padding = 4;
+            SizeF textSize = g.MeasureString(coordinates, SystemFonts.DefaultFont);
+            int width = (int)textSize.Width + padding * 2;
+            int height = (int)textSize.Height + padding * 2;
+            int x = hoverX + 24;
+            int y = hoverY + 24;
+
+            if (x + width > ClientSize.Width) x = hoverX - width - 8;
+            if (y + height > ClientSize.Height) y = hoverY - height - 8;
+            x = Math.Max(0, x);
+            y = Math.Max(0, y);
+
+            Rectangle bounds = new Rectangle(x, y, width, height);
+            Brush background = new SolidBrush(Color.FromArgb(220, 35, 35, 35));
+            Brush foreground = new SolidBrush(Color.White);
+            g.FillRectangle(background, bounds);
+            g.DrawString(coordinates, SystemFonts.DefaultFont, foreground,
+                x + padding, y + padding);
+            foreground.Dispose();
+            background.Dispose();
         }
         void createGrid()
         {
@@ -417,7 +447,7 @@ namespace Maze_Search
             int available = ClientSize.Height - GetGridTop() - gridBottomMargin - gridBorderThickness;
             int availableWidth = ClientSize.Width - XB;
             if (availableWidth < available) available = availableWidth;
-  
+
             int totalW = available;
             int totalH = available;
 
@@ -881,7 +911,7 @@ namespace Maze_Search
             await RunPythonScript(Path.Combine("Algorithms", "search_algorithms.py"));
 
             algorithmOutput output = readJson();
-           
+
 
             if (output.error != "")
             {
@@ -1026,6 +1056,133 @@ namespace Maze_Search
             return output;
         }
 
+        private async void button5_Click(object sender, EventArgs e)
+        {
+            button5.Enabled = false;
+            button1.Enabled = false;
+            try
+            {
+                await RandomizeGridAsync();
+            }
+            finally
+            {
+                button5.Enabled = true;
+                button1.Enabled = true;
+            }
+        }
+
+        private async Task RandomizeGridAsync()
+        {
+            if (Tiles == null || N <= 1) return;
+
+            Random random = new Random();
+            string[,] randomizedTypes;
+            bool[] goalIndices;
+            int startIndex;
+            bool foundPath;
+
+            while (true)
+            {
+                startIndex = random.Next(N * N);
+                goalIndices = new bool[N * N];
+                bool hasMultipleGoals = false;
+                int goalCount;
+                if(random.Next(1 , 3) == 1)
+                {
+                    hasMultipleGoals = false;
+                    goalCount = 1;
+                }
+                else
+                {
+                    goalCount = random.Next(1, (N / 2) + 1);
+                }
+                    int assignedGoals = 0;
+                while (assignedGoals < goalCount)
+                {
+                    int goalIndex = random.Next(N * N);
+                    if (goalIndex == startIndex || goalIndices[goalIndex]) continue;
+                    goalIndices[goalIndex] = true;
+                    assignedGoals++;
+                }
+
+                randomizedTypes = new string[N, N];
+                for (int row = 0; row < N; row++)
+                {
+                    for (int column = 0; column < N; column++)
+                    {
+                        int index = row * N + column;
+                        if (index == startIndex)
+                        {
+                            randomizedTypes[row, column] = "Start";
+                        }
+                        else if (goalIndices[index])
+                        {
+                            randomizedTypes[row, column] = "Goal";
+                        }
+                        else
+                        {
+                            int value = random.Next(100);
+                            if (value < 60) randomizedTypes[row, column] = "Blank";
+                            else if (value < 85) randomizedTypes[row, column] = "Wall";
+                            else if (value < 93) randomizedTypes[row, column] = "Mud";
+                            else randomizedTypes[row, column] = "Water";
+                        }
+                    }
+                }
+
+                algorithmData validationInput = new algorithmData();
+                validationInput.algorithm = "BFS";
+                validationInput.n = N;
+                validationInput.start = new int[] { startIndex / N, startIndex % N };
+
+                for (int row = 0; row < N; row++)
+                {
+                    for (int column = 0; column < N; column++)
+                    {
+                        int index = row * N + column;
+                        if (goalIndices[index])
+                        {
+                            validationInput.goals.Add(new int[] { row, column });
+                        }
+                        else if (randomizedTypes[row, column] == "Wall")
+                        {
+                            validationInput.walls.Add(new int[] { row, column });
+                        }
+                        else if (randomizedTypes[row, column] == "Mud")
+                        {
+                            validationInput.costs.Add(new int[] { row, column, 5 });
+                        }
+                        else if (randomizedTypes[row, column] == "Water")
+                        {
+                            validationInput.costs.Add(new int[] { row, column, 3 });
+                        }
+                    }
+                }
+
+                sendJson(validationInput);
+                await RunPythonScript(Path.Combine("Algorithms", "search_algorithms.py"));
+                algorithmOutput validationOutput = readJson();
+                if (validationOutput.error != "")
+                {
+                    MessageBox.Show(validationOutput.error);
+                    return;
+                }
+
+                foundPath = validationOutput.goal_reached != null &&
+                    validationOutput.goal_reached.Length == 2;
+                if (foundPath) break;
+            }
+
+            for (int row = 0; row < N; row++)
+            {
+                for (int column = 0; column < N; column++)
+                {
+                    ChangeCellType(Tiles[row, column], randomizedTypes[row, column]);
+                }
+            }
+
+            Invalidate();
+        }
     }
 
     public class algorithmData
