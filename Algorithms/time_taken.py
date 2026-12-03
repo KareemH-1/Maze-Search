@@ -7,8 +7,4 @@ def start_timer():
 
 
 def time_taken(start_time):
-    elapsed_seconds = perf_counter() - start_time
-    
-    if elapsed_seconds >= 1:
-        return f"{elapsed_seconds:.2f} seconds"
-    return f"{elapsed_seconds * 1000:.2f} milliseconds"
+    return perf_counter() - start_time

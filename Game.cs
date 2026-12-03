@@ -2,11 +2,14 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
+using System.Diagnostics;
 using System.Drawing;
+using System.IO;
 using System.Linq;
+using System.Media;
 using System.Security.Cryptography;
 using System.Text;
-using System.IO;
+using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -653,9 +656,130 @@ namespace Maze_Search
             //animationTimer.Interval = trackBar1.Value;
         }
 
-        private void button1_Click(object sender, EventArgs e)
+        private async void button1_Click(object sender, EventArgs e)
         {
+            if (Tiles == null || N <= 0)
+            {
+                MessageBox.Show("Set the grid size before starting the search.");
+                return;
+            }
 
+            if (comboBox1.SelectedItem == null)
+            {
+                MessageBox.Show("Select an algorithm before starting the search.");
+                return;
+            }
+
+            string selectedAlgorithm = comboBox1.SelectedItem.ToString();
+
+            algorithmData input = new algorithmData();
+            input.algorithm = selectedAlgorithm;
+            input.n = N;
+
+            int startRow = -1;
+            int startColumn = -1;
+            int startCount = 0;
+
+            for (int row = 0; row < N; row++)
+            {
+                for (int column = 0; column < N; column++)
+                {
+                    Grid cell = Tiles[row, column];
+                    if (cell.type == "Start")
+                    {
+                        startRow = row;
+                        startColumn = column;
+                        startCount++;
+                    }
+                    else if (cell.type == "Goal")
+                    {
+                        input.goals.Add(new int[] { row, column });
+                    }
+                    else if (cell.type == "Wall")
+                    {
+                        input.walls.Add(new int[] { row, column });
+                    }
+                    else if (cell.type == "Mud")
+                    {
+                        input.costs.Add(new int[] { row, column, 5 });
+                    }
+                    else if (cell.type == "Water")
+                    {
+                        input.costs.Add(new int[] { row, column, 3 });
+                    }
+                }
+            }
+
+            if (startCount != 1)
+            {
+                MessageBox.Show("Place exactly one start cell before starting the search.");
+                return;
+            }
+
+            if (input.goals.Count == 0)
+            {
+                MessageBox.Show("Place at least one goal cell before starting the search.");
+                return;
+            }
+
+            input.start = new int[] { startRow, startColumn };
+            sendJson(input);
+            await RunPythonScript(Path.Combine("Algorithms", "search_algorithms.py"));
+
+            algorithmOutput output = readJson();
+            if (output.error != "")
+            {
+                MessageBox.Show(output.error);
+                return;
+            }
+
+            string goal = "None";
+            if (output.goal_reached != null && output.goal_reached.Length == 2)
+            {
+                goal = FormatGoalName(output.goal_reached);
+            }
+
+            string path = string.Join(" -> ", output.path.Select(FormatCoordinate));
+            if (path == "")
+            {
+                path = "No path found";
+            }
+
+            string result = "Algorithm: " + selectedAlgorithm + "\n"
+                + "Goal reached: " + goal + "\n"
+                + "Path cost: " + output.path_cost + "\n"
+                + "Expanded: " + output.expanded + "\n"
+                + "Time: " + output.time + " seconds\n"
+                + "Path: " + path;
+
+            MessageBox.Show(result);
+        }
+
+        private string FormatCoordinate(int[] coordinate)
+        {
+            return "(" + coordinate[0] + ", " + coordinate[1] + ")";
+        }
+
+        private string FormatGoalName(int[] coordinate)
+        {
+            int goalIndex = 1;
+            for (int row = 0; row < N; row++)
+            {
+                for (int column = 0; column < N; column++)
+                {
+                    if (Tiles[row, column].type == "Goal")
+                    {
+                        if (row == coordinate[0] && column == coordinate[1])
+                        {
+                            return "G" + goalIndex;
+                        }
+
+                        goalIndex++;
+                    }
+                }
+            }
+
+            return "None";
         }
 
         private void button4_Click(object sender, EventArgs e)
@@ -667,5 +791,106 @@ namespace Maze_Search
         {
             UndoCellChange();
         }
+
+        void playExploreSound()
+        {
+            SoundPlayer explorePlayer = new SoundPlayer(GetDataFolder("assets") + "\\Visited_pop.wav");
+            explorePlayer.Play();
+        }
+        void playPathSound()
+        {
+            SoundPlayer pathSound = new SoundPlayer(GetDataFolder("assets") + "\\Path_highlight.wav");
+            pathSound.Play();
+        }
+        void playReachedSound()
+        {
+            SoundPlayer ReachedSound = new SoundPlayer(GetDataFolder("assets") + "\\Path_Reached.wav");
+            ReachedSound.Play();
+        }
+
+        private void sendJson(algorithmData data, string filename = "data.json")
+        {
+            JsonSerializerOptions options = new JsonSerializerOptions
+            {
+                WriteIndented = true,
+                IncludeFields = true
+            };
+            string jsonString = JsonSerializer.Serialize(data, options);
+
+            string filePath = Path.Combine(GetDataFolder(), filename);
+            File.WriteAllText(filePath, jsonString);
+        }
+
+        private async Task RunPythonScript(string scriptRelativePath)
+        {
+            string projectRoot = Directory.GetParent(GetDataFolder())!.FullName;
+            string scriptPath = Path.Combine(projectRoot, scriptRelativePath);
+
+            string scriptFolder = Path.GetDirectoryName(scriptPath)!;
+
+            ProcessStartInfo startInfo = new ProcessStartInfo
+            {
+                FileName = "python",
+                Arguments = $"\"{scriptPath}\"",
+                WorkingDirectory = scriptFolder,
+                UseShellExecute = false,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            };
+
+            using Process process = new Process { StartInfo = startInfo };
+            process.Start();
+
+            string errors = await process.StandardError.ReadToEndAsync();
+            await process.WaitForExitAsync();
+
+            if (process.ExitCode != 0)
+            {
+                throw new InvalidOperationException("Python error: " + errors);
+            }
+        }
+
+
+        private algorithmOutput readJson(string filename = "output.json")
+        {
+            string filePath = Path.Combine(GetDataFolder(), filename);
+
+            if (!File.Exists(filePath))
+                throw new FileNotFoundException("Python did not create an output file.", filePath);
+
+            string jsonString = File.ReadAllText(filePath);
+            JsonSerializerOptions options = new JsonSerializerOptions
+            {
+                IncludeFields = true
+            };
+            algorithmOutput output = JsonSerializer.Deserialize<algorithmOutput>(jsonString, options);
+            if (output == null)
+                throw new JsonException("Python returned an empty output object.");
+
+            return output;
+        }
+
     }
+
+    public class algorithmData
+    {
+        public string algorithm = "";
+        public int[] start = new int[2];
+        public List<int[]> goals = new List<int[]>();
+        public List<int[]> walls = new List<int[]>();
+        public List<int[]> costs = new List<int[]>();
+        public int n;
+    }
+
+    public class algorithmOutput
+    {
+        public List<int[]> explored = new List<int[]>();
+        public List<int[]> path = new List<int[]>();
+        public int[] goal_reached = new int[0];
+        public float path_cost;
+        public int expanded;
+        public float time;
+        public string error = "";
+    }
+
 }

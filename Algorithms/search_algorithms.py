@@ -136,10 +136,15 @@ def DFS(start, goals, walls, costs,n):
                 break     
         else:
             stack.pop()
+
+    path_cost = 0
+    for location in visited:
+        path_cost += costs.get(location, 1)
+
     return{
                 "goal_reached": None,
                 "path": [],
-                "path_cost": float('inf'),
+                "path_cost": path_cost,
                 "explored": visited,
                 "expanded": len(visited)
             }
@@ -215,11 +220,15 @@ def UCS(start, goals, walls, costs , n):
                                 break
             
             
+    path_cost = 0
+    for node_data in visited:
+        path_cost += costs.get(node_data[0], 1)
+
     return {
         "explored": [r[0] for r in visited],
         "path": [],
         "goal_reached": None,
-        "path_cost": float('inf'),
+        "path_cost": path_cost,
         "expanded": len(visited)
     }
 
@@ -295,10 +304,18 @@ def BFS(start, goals, walls, costs , n):
 
                         visited.append((neighbor, new_cost, pop_node))
 
+    path_cost = 0
+    for location in explored:
+        path_cost += costs.get(location, 1)
+
     return {
         "explored": explored,
         "path": [],
         "goal_reached": None,
-        "path_cost": float('inf'),
+        "path_cost": path_cost,
         "expanded": len(explored)
     }
+
+
+if __name__ == "__main__":
+    run_algorithm()
