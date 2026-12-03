@@ -41,6 +41,12 @@ def a_star(start, goals, neighbors, cost, h):
     }
 '''
 
+
+# start (x,y)
+# goals [(x,y), ....]
+# walls [(x,y), ....]
+# costs {(x,y): cost, ....}
+# n: the size of the grid
 def run_algorithm():
     start_time = start_timer()
     data = readData()
@@ -105,13 +111,13 @@ def DFS(start, goals, walls, costs,n):
                      
         for i in range(dir):
             if i == 0:
-                new_loc = (current_node[0]-1,current_node[1])
+                new_loc = (current_node[0],current_node[1] + 1)
             if i == 1:
                 new_loc = (current_node[0]+1,current_node[1])
             if i == 2:
                 new_loc = (current_node[0],current_node[1]-1)
             if i == 3:
-                new_loc = (current_node[0],current_node[1]+1)
+                new_loc = (current_node[0]-1,current_node[1])
 
             if(new_loc[0] < 0 or new_loc[0] >= n or new_loc[1] < 0 or new_loc[1] >= n):
                 continue
@@ -156,12 +162,7 @@ return failure
 
 
 def UCS(start, goals, walls, costs , n):
-    #start (x,y)
-    #goals [(x,y) , ....]
-    #walls [(x,y) , ....]
-    #costs {(x,y): cost, ....}
-    #n: the size of the grid
-    
+
     frontier = [(0, start)]
     visited = [(start, 0 , None)] # (node, cost, parent)
     
@@ -224,14 +225,9 @@ def UCS(start, goals, walls, costs , n):
 
 
 def BFS(start, goals, walls, costs , n):
-    # start (x,y)
-    # goals [(x,y), ....]
-    # walls [(x,y), ....]
-    # costs {(x,y): cost, ....}
-    # n: the size of the grid
 
     frontier = [start]
-    visited = [(start, 0, None)]  # (node, cost, parent)
+    visited = [(start, 0, None)]
 
     explored = []
 

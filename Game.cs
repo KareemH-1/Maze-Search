@@ -41,15 +41,18 @@ namespace Maze_Search
         String currentBlock = "None";
         int r = -1, c = -1;
         bool isMouseDown = false;
-        Bitmap imgWall, imgMud, imgWater;
+        Bitmap imgWall, imgMud, imgWater, imgEraser;
         List<CellChange> undoHistory = new List<CellChange>();
         List<CellChange> redoHistory = new List<CellChange>();
+
+        int eX = -1, eY = -1;
         void LoadImages()
         {
             string dir = GetDataFolder("assets");
             imgWall = new Bitmap(Path.Combine(dir, "Wall.png"));
             imgMud = new Bitmap(Path.Combine(dir, "mud.png"));
             imgWater = new Bitmap(Path.Combine(dir, "water.jpg"));
+            imgEraser = new Bitmap(Path.Combine(dir, "Eraser.png"));
         }
         public Game()
         {
@@ -96,6 +99,34 @@ namespace Maze_Search
         }
         private void Game_MouseMove(object sender, MouseEventArgs e)
         {
+            int oldEX = eX, oldEY = eY;
+            if (Tiles != null && Tiles.Length > 0 && currentBlock != "None")
+            {
+                int x = Tiles[0, 0].x;
+                int y = Tiles[0, 0].y;
+                int WH = Tiles[0, 0].width * N;
+
+                if (e.X >= x && e.X <= x + WH &&
+                    e.Y >= y && e.Y <= y + WH)
+                {
+                    this.Cursor = Cursors.Cross;
+                    eX = e.X;
+                    eY = e.Y;
+                }
+                else
+                {
+                    this.Cursor = Cursors.Arrow;
+                    eX = -1;
+                    eY = -1;
+                }
+            }
+            else
+            {
+                this.Cursor = Cursors.Arrow;
+                eX = -1;
+                eY = -1;
+            }
+
             int oldR = r, oldC = c;
 
             if (Tiles != null && e.X >= XB && e.Y >= YB)
@@ -109,7 +140,7 @@ namespace Maze_Search
                 r = c = -1;
             }
 
-            bool changed = (oldR != r || oldC != c);
+            bool changed = oldR != r || oldC != c || oldEX != eX || oldEY != eY;
 
             if ((isMouseDown && r != -1 && c != -1) && (PlaceBlock(r, c, false))) changed = true;
 
@@ -228,6 +259,34 @@ namespace Maze_Search
         private void Game_Paint(object sender, PaintEventArgs e)
         {
             DrawGrid(e.Graphics);
+            DrawCursor(e.Graphics);
+        }
+
+        void DrawCursor(Graphics g)
+        {
+            if (eX == -1 || eY == -1) return;
+
+            int previewSize = 24;
+            Rectangle preview = new Rectangle(eX + 2, eY + 2, previewSize, previewSize);
+            Bitmap previewImage = null;
+            if (currentBlock == "Blank") previewImage = imgEraser;
+            else if (currentBlock == "Wall") previewImage = imgWall;
+            else if (currentBlock == "Mud") previewImage = imgMud;
+            else if (currentBlock == "Water") previewImage = imgWater;
+
+            if (previewImage != null)
+            {
+                g.DrawImage(previewImage, preview);
+                Brush overlay = new SolidBrush(Color.FromArgb(70, Color.White));
+                g.FillRectangle(overlay, preview);
+                overlay.Dispose();
+            }
+            else
+            {
+                Brush brush = new SolidBrush(Color.FromArgb(150, GetColor(currentBlock)));
+                g.FillRectangle(brush, preview);
+                brush.Dispose();
+            }
         }
         void createGrid()
         {
