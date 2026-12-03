@@ -17,6 +17,55 @@ namespace Maze_Search
 {
     public partial class Game : Form
     {
+        class Pacman
+        {
+            public int x,y , width , height;
+            public int pathIdx = 0;
+            public char dir = 'r';
+
+            public bool doAnimation = false;
+
+            public List<Bitmap> animation = new List<Bitmap>();
+            public int currIdx = 0;
+
+            Bitmap getFrame()
+            {
+                if (animation.Count == 0) return null;
+
+                Bitmap frame;
+                if(doAnimation == false)
+                {
+                    frame = animation[0];
+                }
+                else
+                {
+                    frame = animation[currIdx];
+                    this.currIdx++;
+                }
+
+                RotateFlipType rotation;
+                switch (dir)
+                {
+                    case 'l':
+                        rotation = RotateFlipType.Rotate180FlipNone;
+                        break;
+                    case 'u':
+                        rotation = RotateFlipType.Rotate270FlipNone;
+                        break;
+                    case 'd':
+                        rotation = RotateFlipType.Rotate90FlipNone;
+                        break;
+                    default:
+                        return frame;
+                }
+
+                Bitmap rotatedFrame = (Bitmap)frame.Clone();
+                rotatedFrame.RotateFlip(rotation);
+                return rotatedFrame;
+            }
+
+
+        }
         class Grid
         {
             public int x, y, width, height;
@@ -38,7 +87,13 @@ namespace Maze_Search
 
         int N = 5;
         Grid[,] Tiles;
-        int XB = 20, YB = 60;
+        int XB = 50, YB = 10;
+        int gridHeaderSpacing = 16;
+        int headerRowHeight = 22;
+        int columnLabelHeight = 32;
+        int columnGridGap = 6;
+        int gridBottomMargin = 50;
+        int gridBorderThickness = 12;
         int cx, cy;
         int nc = 0;
         String currentBlock = "None";
@@ -49,6 +104,12 @@ namespace Maze_Search
         List<CellChange> redoHistory = new List<CellChange>();
 
         int eX = -1, eY = -1;
+
+        private int GetGridTop()
+        {
+            return YB + headerRowHeight + gridHeaderSpacing + columnLabelHeight + columnGridGap;
+        }
+
         void LoadImages()
         {
             string dir = GetDataFolder("assets");
@@ -143,10 +204,10 @@ namespace Maze_Search
 
             int oldR = r, oldC = c;
 
-            if (Tiles != null && e.X >= XB && e.Y >= YB)
+            if (Tiles != null && e.X >= Tiles[0, 0].x && e.Y >= Tiles[0, 0].y)
             {
-                c = (e.X - XB) / cx;
-                r = (e.Y - YB) / cy;
+                c = (e.X - Tiles[0, 0].x) / cx;
+                r = (e.Y - Tiles[0, 0].y) / cy;
                 if (r >= N || c >= N) r = c = -1;
             }
             else
@@ -282,13 +343,15 @@ namespace Maze_Search
 
         void DrawContainer(Graphics g)
         {
-            int available = Math.Min(ClientSize.Height - 2 * YB, ClientSize.Width - XB);
+            int available = ClientSize.Height - GetGridTop() - gridBottomMargin - gridBorderThickness;
+            int availableWidth = ClientSize.Width - XB;
+            if (availableWidth < available) available = availableWidth;
             
             int totalH = available;
             int width = 200;
 
             int startX = available + XB + 50;
-            int startY = YB;
+            int startY = GetGridTop();
 
             g.DrawRectangle(Pens.Black, new Rectangle(startX, startY, width, totalH));
         }
@@ -322,10 +385,14 @@ namespace Maze_Search
         {
 
             Tiles = new Grid[N, N];
-            int available = Math.Min(ClientSize.Height - 2 * YB, ClientSize.Width - XB);
-            cx = cy = Math.Max(10, available / N);
+            int available = ClientSize.Height - GetGridTop() - gridBottomMargin - gridBorderThickness;
+            int availableWidth = ClientSize.Width - XB;
+            if (availableWidth < available) available = availableWidth;
+            int cellSize = available / N;
+            if (cellSize < 10) cellSize = 10;
+            cx = cy = cellSize;
 
-            int tx, ty = YB;
+            int tx, ty = GetGridTop();
             for (int r = 0; r < N; r++)
             {
                 tx = XB;
@@ -347,26 +414,31 @@ namespace Maze_Search
         void DrawGrid(Graphics g)
         {
 
-            int available = Math.Min(ClientSize.Height - 2 * YB, ClientSize.Width - XB);
+            int available = ClientSize.Height - GetGridTop() - gridBottomMargin - gridBorderThickness;
+            int availableWidth = ClientSize.Width - XB;
+            if (availableWidth < available) available = availableWidth;
   
             int totalW = available;
             int totalH = available;
 
             int startX = XB;
-            int startY = YB;
-
-            int padding = 4;
-
+            int startY = GetGridTop();
 
             if (Tiles != null)
             {
+                totalW = Tiles[0, N - 1].x + Tiles[0, N - 1].width - startX;
+                totalH = Tiles[N - 1, 0].y + Tiles[N - 1, 0].height - startY;
 
                 Pen p = new Pen(Color.Black, 1);
                 StringFormat sf = new StringFormat();
                 sf.Alignment = StringAlignment.Center;
                 sf.LineAlignment = StringAlignment.Center;
                 Brush costBrush = new SolidBrush(Color.FromArgb(120, Color.Gray));
-                Font costFont = new Font("Arial", 6, FontStyle.Bold);
+                Brush waterCostBrush = new SolidBrush(Color.FromArgb(120, Color.White));
+                Font axisFont = CreateScaledCellFont(0.09f);
+                Font startGoalFont = CreateScaledCellFont(0.12f);
+                Font blankCostFont = CreateScaledCellFont(0.055f);
+                Font terrainCostFont = CreateScaledCellFont(0.07f);
 
                 int goalIdx = 1;
                 for (int r = 0; r < N; r++)
@@ -374,6 +446,29 @@ namespace Maze_Search
                     for (int c = 0; c < N; c++)
                     {
                         Grid cell = Tiles[r, c];
+                        g.DrawString(
+                            c.ToString(),
+                            axisFont,
+                            Brushes.Black,
+                            new RectangleF(
+                                cell.x,
+                                startY - columnGridGap - columnLabelHeight,
+                                cell.width,
+                                columnLabelHeight
+                            ),
+                            sf
+                        );
+                        if (c == 0)
+                        {
+                            g.DrawString(
+                                r.ToString(),
+                                axisFont,
+                                Brushes.Black,
+                                new RectangleF(startX - 38, cell.y, 32, cell.height),
+                                sf
+                            );
+                        }
+
                         Bitmap img;
                         if (cell.type == "Wall")
                         {
@@ -402,12 +497,12 @@ namespace Maze_Search
                         {
                             Brush b = new SolidBrush(GetColor(cell.type));
                             g.FillRectangle(b, cell.x, cell.y, cell.width, cell.height);
-                            Font labelFont = new Font("Arial", 14, FontStyle.Bold);
+                            b.Dispose();
                             if (cell.type == "Start")
                             {
                                 g.DrawString(
                                     "S",
-                                    labelFont,
+                                    startGoalFont,
                                     Brushes.White,
                                     new RectangleF(cell.x, cell.y, cell.width, cell.height),
                                     sf
@@ -417,7 +512,7 @@ namespace Maze_Search
                             {
                                 g.DrawString(
                                     $"G{goalIdx}",
-                                    labelFont,
+                                    startGoalFont,
                                     Brushes.White,
                                     new RectangleF(cell.x, cell.y, cell.width, cell.height),
                                     sf
@@ -429,16 +524,13 @@ namespace Maze_Search
                         if (cell.type == "Blank" || cell.type == "Water" || cell.type == "Mud")
                         {
                             string cost = "1";
-                            Font WaterMudFont = new Font("Arial", 8, FontStyle.Bold);
-
                             if (cell.type == "Water")
                             {
                                 cost = "3";
-                                Brush watercostbsh = new SolidBrush(Color.FromArgb(120, Color.White));
                                 g.DrawString(
                                     cost,
-                                    WaterMudFont,
-                                    watercostbsh,
+                                    terrainCostFont,
+                                    waterCostBrush,
                                     new RectangleF(cell.x, cell.y, cell.width, cell.height),
                                     sf
                                 );
@@ -450,7 +542,7 @@ namespace Maze_Search
                                 cost = "5";
                                 g.DrawString(
                                     cost,
-                                    WaterMudFont,
+                                    terrainCostFont,
                                     costBrush,
                                     new RectangleF(cell.x, cell.y, cell.width, cell.height),
                                     sf
@@ -460,7 +552,7 @@ namespace Maze_Search
                             {
                                 g.DrawString(
                                     cost,
-                                    costFont,
+                                    blankCostFont,
                                     costBrush,
                                     new RectangleF(cell.x, cell.y, cell.width, cell.height),
                                     sf
@@ -476,10 +568,10 @@ namespace Maze_Search
 
                 Font font = new Font("system", 16f, FontStyle.Bold);
                 string gridLabel = $"Grid: {N}x{N}";
-                g.DrawString(gridLabel, font, Brushes.Black, startX, startY - 50);
+                g.DrawString(gridLabel, font, Brushes.Black, startX, YB);
 
                 int legendX = startX + (int)g.MeasureString(gridLabel, font).Width + 16;
-                int legendY = startY - 44;
+                int legendY = YB + 6;
                 legendX = DrawLegendItem(g, legendX, legendY, "Blank", Color.White);
                 legendX = DrawLegendItem(g, legendX, legendY, "Start", GetColor("Start"));
                 legendX = DrawLegendItem(g, legendX, legendY, "Goal", GetColor("Goal"));
@@ -487,16 +579,40 @@ namespace Maze_Search
                 legendX = DrawLegendItem(g, legendX, legendY, "Mud", GetColor("Mud"), imgMud);
                 DrawLegendItem(g, legendX, legendY, "Water", GetColor("Water"), imgWater);
 
+                font.Dispose();
+                axisFont.Dispose();
+                startGoalFont.Dispose();
+                blankCostFont.Dispose();
+                terrainCostFont.Dispose();
+                costBrush.Dispose();
+                waterCostBrush.Dispose();
+                sf.Dispose();
+                p.Dispose();
             }
-            Pen borderP = new Pen(Color.Black, 12);
+            Pen borderP = new Pen(Color.Black, gridBorderThickness);
+            int borderThickness = (int)borderP.Width;
+            int borderOffset = borderThickness / 2;
+            g.DrawRectangle(
+                borderP,
+                startX - borderOffset,
+                startY - borderOffset,
+                totalW + borderThickness,
+                totalH + borderThickness
+            );
+            borderP.Dispose();
 
-            g.DrawLine(borderP, startX - padding, startY, startX + totalW + padding, startY);
-            g.DrawLine(borderP, startX - padding, startY + totalH, startX + totalW + padding, startY + totalH);
 
-            g.DrawLine(borderP, startX, startY - padding, startX, startY + totalH + padding);
-            g.DrawLine(borderP, startX + totalW, startY - padding, startX + totalW, startY + totalH + padding);
+        }
 
+        private Font CreateScaledCellFont(float cellSizeRatio)
+        {
+            float cellSize = cx;
+            if (cy < cellSize) cellSize = cy;
 
+            float fontSize = cellSize * cellSizeRatio;
+            if (fontSize < 5f) fontSize = 5f;
+            if (fontSize > 36f) fontSize = 36f;
+            return new Font("Arial", fontSize, FontStyle.Bold);
         }
 
         private int DrawLegendItem(Graphics g, int x, int y, string name, Color color, Bitmap image = null)
