@@ -30,18 +30,183 @@ while frontier is not empty do
 return failure
 '''
 
-'''
-def a_star(start, goals, neighbors, cost, h):
-...
-    return {
-        "explored": ["A", "C", "B", "E", "D", "F"], # red animation order
-        "path": ["A", "B", "D", "F"], # green path
-        "goal_reached": "F",
-        "path_cost": 10,
-        "expanded": 6
-    }
-'''
 
+''' returns all goals in 1 path
+def a_star(start, goals, walls, costs, n):
+     def heuristic(node, visitedgoals):
+         min_distance = float('inf')
+
+         for goal in goals:
+             state = 0
+             for goal1 in visitedgoals:
+                 if goal == goal1:
+                    state = 1
+             if state == 0:
+                 distance = abs(node[0] - goal[0]) + abs(node[1] - goal[1])
+                 if distance < min_distance:
+                     min_distance = distance
+         return min_distance
+
+
+     visitedgoals =[]
+     start_state = (start, tuple(visitedgoals))
+     frontier = [(heuristic(start, visitedgoals), 0, start_state)]
+
+     gcost = {start_state: 0}
+     parent ={start_state: None}
+     explored =[]
+     directions = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+
+     while frontier:
+         frontier.sort(key=lambda x: x[0])
+         f_cost, current_g, current_state = frontier.pop(0)
+         current_node, visitedgoals = current_state
+
+         if current_g != gcost[current_state]:
+           continue
+          
+         explored.append(current_node)
+
+         
+
+         if len(visitedgoals) == len(goals):
+            break
+
+         for direction in directions:
+             neighbor = (current_node[0] + direction[0], current_node[1] + direction[1])
+
+             if not (neighbor[0] >= 0 and neighbor[0] < n and neighbor[1] >= 0 and neighbor[1] < n):
+                 continue
+
+             if neighbor in walls:
+                 continue
+
+             move_cost = costs.get(neighbor, 1) 
+             new_cost = current_g + move_cost
+             new_visitedgoals = list(visitedgoals)
+
+             if neighbor in goals and neighbor not in new_visitedgoals:
+                new_visitedgoals.append(neighbor)
+
+             new_state = (neighbor, tuple(new_visitedgoals))
+
+             if new_state not in gcost or new_cost < gcost[new_state]:
+
+                gcost[new_state] = new_cost
+                parent[new_state] = current_state
+
+                f_cost = new_cost + heuristic(neighbor, new_visitedgoals)
+
+                frontier.append((f_cost, new_cost, new_state))
+     else:
+        return {
+            "explored": explored,
+            "path": [],
+            "goal_reached": None,
+            "path_cost": 0,
+            "expanded": len(explored)
+        }
+
+     path = []
+     current_state = current_state
+
+     while current_state is not None:
+         path.append(current_state[0])
+         current_state = parent[current_state]
+
+     path.reverse()
+
+     return {
+         "explored": explored,
+         "path": path,
+         "goal_reached": list(current_node),
+         "path_cost": current_g,
+         "expanded": len(explored)
+     }
+ '''
+
+def a_star(start, goals, walls, costs, n):
+
+   def heuristic(node):
+       min_distance = float('inf')
+
+       for goal in goals:
+           distance = abs(node[0] - goal[0]) + abs(node[1] - goal[1])
+
+           if distance < min_distance:
+               min_distance = distance
+
+       return min_distance
+
+   frontier = [(heuristic(start), 0, start)]
+
+   gcost = {start: 0}
+   parent = {start: None}
+   explored = []
+
+   directions = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+
+   while frontier:
+
+       frontier.sort(key=lambda x: x[0])
+
+       f_cost, current_g, current_node = frontier.pop(0)
+
+       if current_g != gcost[current_node]:
+           continue
+
+       explored.append(current_node)
+
+       if current_node in goals:
+
+           path = []
+           node = current_node
+
+           while node is not None:
+               path.append(node)
+               node = parent[node]
+
+           path.reverse()
+
+           return {
+               "explored": explored,
+               "path": path,
+               "goal_reached": current_node,
+               "path_cost": current_g,
+               "expanded": len(explored)
+           }
+
+       for direction in directions:
+
+           neighbor = (
+               current_node[0] + direction[0],
+               current_node[1] + direction[1]
+           )
+
+           if not (0 <= neighbor[0] < n and 0 <= neighbor[1] < n):
+               continue
+
+           if neighbor in walls:
+               continue
+
+           new_cost = current_g + costs.get(neighbor, 1)
+
+           if neighbor not in gcost or new_cost < gcost[neighbor]:
+
+               gcost[neighbor] = new_cost
+               parent[neighbor] = current_node
+
+               f_cost = new_cost + heuristic(neighbor)
+
+               frontier.append((f_cost, new_cost, neighbor))
+
+   return {
+       "explored": explored,
+       "path": [],
+       "goal_reached": None,
+       "path_cost": None,
+       "expanded": len(explored)
+   }
 
 # start (x,y)
 # goals [(x,y), ....]
@@ -74,7 +239,9 @@ def run_algorithm():
     elif algorithm == "DFS":
         data = DFS(start, goals, walls, costs, n)
     elif algorithm == "BFS":
-        data = BFS(start, goals, walls, costs, n)    
+        data = BFS(start, goals, walls, costs, n)  
+    elif algorithm == "A*":
+        data = a_star(start, goals, walls, costs, n)
     else:
         writeOutput({"error": f"the algorithm {algorithm} isnt done"})
         return
