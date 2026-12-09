@@ -12,6 +12,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement;
 
 namespace Maze_Search
 {
@@ -339,25 +340,49 @@ namespace Maze_Search
         private void Game_Paint(object sender, PaintEventArgs e)
         {
             DrawGrid(e.Graphics);
-            DrawContainer(e.Graphics);
+            DrawTable(e.Graphics);
             DrawCursor(e.Graphics);
             DrawCellCoordinates(e.Graphics);
 
         }
 
-        void DrawContainer(Graphics g)
+        void DrawTable(Graphics g)
         {
             int available = ClientSize.Height - GetGridTop() - gridBottomMargin - gridBorderThickness;
             int availableWidth = ClientSize.Width - XB;
             if (availableWidth < available) available = availableWidth;
 
             int totalH = available;
-            int width = 200;
+            int width = 650;
 
             int startX = available + XB + 50;
             int startY = GetGridTop();
+            Brush headerbg = new SolidBrush(Color.DarkOrange);
+            Pen p = new Pen(Color.Black, 5);S
+            Pen p2 = new Pen(Color.Black, 3);
 
-            g.DrawRectangle(Pens.Black, new Rectangle(startX, startY, width, totalH));
+            int columns = 8;
+            int rows = 5;
+            int headerheight = 40;
+
+            float colwidth = width / columns;
+            int bodyheight = totalH - headerheight;
+            float rowheight = bodyheight / rows;
+
+            g.FillRectangle(headerbg, startX, startY, width, headerheight);
+            g.DrawLine(p, startX, startY + headerheight, startX + width, startY + headerheight);
+            for (int r = 1; r < rows; r++)
+            {
+                float y = startY + headerheight + (r * rowheight);
+                g.DrawLine(p2, startX, y, startX + width, y);
+            }
+            for (int i = 1; i < columns; i++)
+            {
+                float x = startX + (i * colwidth);
+                g.DrawLine(p2, x, startY, x, startY + totalH);
+            }
+
+            g.DrawRectangle(p, new Rectangle(startX, startY, width, totalH));
         }
         void DrawCursor(Graphics g)
         {
