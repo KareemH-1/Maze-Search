@@ -88,7 +88,7 @@ namespace Maze_Search
 
         int N = 5;
         Grid[,] Tiles;
-        int XB = 50, YB = 10;
+        int XB = 300, YB = 10;
         int gridHeaderSpacing = 16;
         int headerRowHeight = 22;
         int columnLabelHeight = 32;
@@ -107,6 +107,7 @@ namespace Maze_Search
         int eX = -1, eY = -1;
         int hoverX = -1, hoverY = -1;
 
+
         private int GetGridTop()
         {
             return YB + headerRowHeight + gridHeaderSpacing + columnLabelHeight + columnGridGap;
@@ -123,6 +124,8 @@ namespace Maze_Search
         public Game()
         {
             InitializeComponent();
+            SetupTable();
+            FillTestSteps();
             this.WindowState = FormWindowState.Maximized;
             this.DoubleBuffered = true;
             this.KeyPreview = true;
@@ -340,13 +343,83 @@ namespace Maze_Search
         private void Game_Paint(object sender, PaintEventArgs e)
         {
             DrawGrid(e.Graphics);
-            DrawTable(e.Graphics);
+            //DrawTable(e.Graphics);
             DrawCursor(e.Graphics);
             DrawCellCoordinates(e.Graphics);
 
         }
 
-        void DrawTable(Graphics g)
+        void SetupTable()
+        {
+            panel1.Visible = true;
+            panel1.BringToFront();
+
+            DataGridView t = dataGridView1;
+            t.Dock = DockStyle.Fill;
+            t.BackgroundColor = Color.White;
+            t.BorderStyle = BorderStyle.None;
+            t.ColumnHeadersHeight = 36;
+            t.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+            t.RowHeadersVisible = false;
+            t.AllowUserToAddRows = false;
+            t.AllowUserToDeleteRows = false;
+            t.ReadOnly = true;
+            t.MultiSelect = false;
+            t.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+
+            string[] names = { "Step", "Current Node", "Action", "G Cost", "H Cost", "F Cost", "Parent Node", "Status" };
+            int[] widths = { 50, 155, 155, 155, 155, 155, 155, 155 };
+
+            t.Columns.Clear();
+            for (int i = 0; i < names.Length; i++)
+            {
+                t.Columns.Add(names[i], names[i]);
+                t.Columns[i].Width = widths[i];
+            }
+        }
+
+        void AddStep(int step, int[] node, string action, int g, int h, int f, int[] parent, string status)
+        {
+            string nodeText = "(" + node[0] + ", " + node[1] + ")";
+            string parentText = "None";
+            if (parent != null)
+            {
+                parentText = "(" + parent[0] + ", " + parent[1] + ")";
+            }
+
+            int index = dataGridView1.Rows.Add(step, nodeText, action, g, h, f, parentText, status);
+            DataGridViewRow row = dataGridView1.Rows[index];
+
+            if (status == "Goal" || status == "Path")
+            {
+                row.DefaultCellStyle.BackColor = Color.FromArgb(220, 245, 220);
+                row.DefaultCellStyle.Font = new Font(dataGridView1.Font, FontStyle.Bold);
+            }
+            else if (status == "Closed")
+            {
+                row.DefaultCellStyle.BackColor = Color.FromArgb(245, 245, 245);
+            }
+
+           
+            dataGridView1.FirstDisplayedScrollingRowIndex = index;
+        }
+
+        
+        void FillTestSteps()
+        {
+            dataGridView1.Rows.Clear();
+            for (int i = 1; i <= 100; i++)
+            {
+                int[] node = { i % 20, i % 15 };
+                int[] parent = { (i - 1) % 20, (i - 1) % 15 };
+                string status = "Open";
+                if (i % 3 == 0) status = "Closed";
+
+                AddStep(i, node, "Exploring Node", i * 2, i * 3, i * 5, parent, status);
+            }
+        }
+
+        /*void DrawTable(Graphics g)
         {
             int available = ClientSize.Height - GetGridTop() - gridBottomMargin - gridBorderThickness;
             int availableWidth = ClientSize.Width - XB;
@@ -358,7 +431,7 @@ namespace Maze_Search
             int startX = available + XB + 50;
             int startY = GetGridTop();
             Brush headerbg = new SolidBrush(Color.DarkOrange);
-            Pen p = new Pen(Color.Black, 5);S
+            Pen p = new Pen(Color.Black, 5);
             Pen p2 = new Pen(Color.Black, 3);
 
             int columns = 8;
@@ -383,7 +456,7 @@ namespace Maze_Search
             }
 
             g.DrawRectangle(p, new Rectangle(startX, startY, width, totalH));
-        }
+        }*/
         void DrawCursor(Graphics g)
         {
             if (eX == -1 || eY == -1) return;
