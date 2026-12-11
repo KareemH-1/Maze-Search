@@ -137,7 +137,7 @@ namespace Maze_Search
             this.MouseMove += Game_MouseMove;
             this.MouseUp += Game_MouseUp;
             textBox1.KeyDown += textBox1_KeyDown;
-            this.BackColor = Color.FromArgb(252, 250, 248);
+            this.BackColor = Color.FromArgb(11, 19, 36);
 
             comboBox1.Items.AddRange(new string[]
             {
@@ -153,8 +153,15 @@ namespace Maze_Search
             label4.Visible = false;
             LoadImages();
             pictureBox1.SizeMode = PictureBoxSizeMode.Zoom;
+            panel2.BackColor = Color.FromArgb(20, 33, 58);
+            panel2.Paint += panel2_Paint;
         }
-
+        private void panel2_Paint(object sender, PaintEventArgs e)
+        {
+            Pen border = new Pen(Color.FromArgb(70, 100, 150), 2);
+            e.Graphics.DrawRectangle(border, 1, 1, panel2.Width - 3, panel2.Height - 3);
+            border.Dispose();
+        }
         private void Game_Load(object? sender, EventArgs e)
         {
             createGrid();
@@ -356,7 +363,6 @@ namespace Maze_Search
 
             DataGridView t = dataGridView1;
             t.Dock = DockStyle.Fill;
-            t.BackgroundColor = Color.White;
             t.BorderStyle = BorderStyle.None;
             t.ColumnHeadersHeight = 36;
             t.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
@@ -367,8 +373,24 @@ namespace Maze_Search
             t.MultiSelect = false;
             t.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
 
+            t.BackgroundColor = Color.FromArgb(11, 19, 36);
+            t.GridColor = Color.FromArgb(70, 100, 150);
+            t.EnableHeadersVisualStyles = false;
+            t.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
+            t.CellBorderStyle = DataGridViewCellBorderStyle.Single;
+
+            t.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(28, 45, 78);
+            t.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+            t.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(28, 45, 78);
+            t.ColumnHeadersDefaultCellStyle.SelectionForeColor = Color.White;
+
+            t.DefaultCellStyle.BackColor = Color.FromArgb(48, 72, 112);
+            t.DefaultCellStyle.ForeColor = Color.White;
+            t.DefaultCellStyle.SelectionBackColor = Color.FromArgb(45, 125, 215);
+            t.DefaultCellStyle.SelectionForeColor = Color.White;
+
             string[] names = { "Step", "Current Node", "Action", "G Cost", "H Cost", "F Cost", "Parent Node", "Status" };
-            int[] widths = { 50, 155, 155, 155, 155, 155, 155, 155 };
+            int[] widths = { 150, 200, 200, 200, 200, 200, 200, 200 };
 
             t.Columns.Clear();
             for (int i = 0; i < names.Length; i++)
@@ -390,21 +412,13 @@ namespace Maze_Search
             int index = dataGridView1.Rows.Add(step, nodeText, action, g, h, f, parentText, status);
             DataGridViewRow row = dataGridView1.Rows[index];
 
-            if (status == "Goal" || status == "Path")
-            {
-                row.DefaultCellStyle.BackColor = Color.FromArgb(220, 245, 220);
-                row.DefaultCellStyle.Font = new Font(dataGridView1.Font, FontStyle.Bold);
-            }
-            else if (status == "Closed")
-            {
-                row.DefaultCellStyle.BackColor = Color.FromArgb(245, 245, 245);
-            }
+            
 
-           
+
             dataGridView1.FirstDisplayedScrollingRowIndex = index;
         }
 
-        
+
         void FillTestSteps()
         {
             dataGridView1.Rows.Clear();
@@ -501,7 +515,7 @@ namespace Maze_Search
             y = Math.Max(0, y);
 
             Rectangle bounds = new Rectangle(x, y, width, height);
-            Brush background = new SolidBrush(Color.FromArgb(220, 35, 35, 35));
+            Brush background = new SolidBrush(Color.FromArgb(230, 30, 50, 85));
             Brush foreground = new SolidBrush(Color.White);
             g.FillRectangle(background, bounds);
             g.DrawString(coordinates, SystemFonts.DefaultFont, foreground,
@@ -561,8 +575,8 @@ namespace Maze_Search
                 StringFormat sf = new StringFormat();
                 sf.Alignment = StringAlignment.Center;
                 sf.LineAlignment = StringAlignment.Center;
-                Brush costBrush = new SolidBrush(Color.FromArgb(120, Color.Gray));
-                Brush waterCostBrush = new SolidBrush(Color.FromArgb(120, Color.White));
+                Brush costBrush = new SolidBrush(Color.FromArgb(120, Color.White));
+                Brush waterCostBrush = new SolidBrush(Color.FromArgb(150, Color.White));
                 Font axisFont = CreateScaledCellFont(0.09f);
                 Font startGoalFont = CreateScaledCellFont(0.12f);
                 Font blankCostFont = CreateScaledCellFont(0.055f);
@@ -577,7 +591,7 @@ namespace Maze_Search
                         g.DrawString(
                             c.ToString(),
                             axisFont,
-                            Brushes.Black,
+                            Brushes.White,
                             new RectangleF(
                                 cell.x,
                                 startY - columnGridGap - columnLabelHeight,
@@ -591,7 +605,7 @@ namespace Maze_Search
                             g.DrawString(
                                 r.ToString(),
                                 axisFont,
-                                Brushes.Black,
+                                Brushes.White,
                                 new RectangleF(startX - 38, cell.y, 32, cell.height),
                                 sf
                             );
@@ -696,11 +710,11 @@ namespace Maze_Search
 
                 Font font = new Font("system", 16f, FontStyle.Bold);
                 string gridLabel = $"Grid: {N}x{N}";
-                g.DrawString(gridLabel, font, Brushes.Black, startX, YB);
+                g.DrawString(gridLabel, font, Brushes.White, startX, YB);
 
                 int legendX = startX + (int)g.MeasureString(gridLabel, font).Width + 16;
                 int legendY = YB + 6;
-                legendX = DrawLegendItem(g, legendX, legendY, "Blank", Color.White);
+                legendX = DrawLegendItem(g, legendX, legendY, "Blank", Color.FromArgb(80, 110, 160));
                 legendX = DrawLegendItem(g, legendX, legendY, "Start", GetColor("Start"));
                 legendX = DrawLegendItem(g, legendX, legendY, "Goal", GetColor("Goal"));
                 legendX = DrawLegendItem(g, legendX, legendY, "Wall", Color.White, imgWall);
@@ -717,7 +731,7 @@ namespace Maze_Search
                 sf.Dispose();
                 p.Dispose();
             }
-            Pen borderP = new Pen(Color.Black, gridBorderThickness);
+            Pen borderP = new Pen(Color.FromArgb(60, 90, 140), gridBorderThickness);
             int borderThickness = (int)borderP.Width;
             int borderOffset = borderThickness / 2;
             g.DrawRectangle(
@@ -757,11 +771,11 @@ namespace Maze_Search
                 g.DrawImage(image, swatch);
             }
 
-            Pen white = new Pen(Color.White, 5);
+            Pen white = new Pen(Color.FromArgb(11, 19, 36), 5);
             g.DrawRectangle(white, swatch);
             white.Dispose();
             Font legendFont = SystemFonts.DefaultFont;
-            g.DrawString(name, legendFont, Brushes.Black, x + 26 + 5, y);
+            g.DrawString(name, legendFont, Brushes.White, x + 26 + 5, y);
             return x + 31 + (int)g.MeasureString(name, legendFont).Width + 10;
         }
 
@@ -774,7 +788,7 @@ namespace Maze_Search
                 case "Obstacle": return Color.FromArgb(40, 40, 40);
                 case "Mud": return Color.FromArgb(139, 100, 60);
                 case "Water": return Color.FromArgb(100, 170, 230);
-                default: return Color.White;
+                default: return Color.FromArgb(80, 110, 160);
             }
         }
 
@@ -788,7 +802,7 @@ namespace Maze_Search
                 pictureBox1.Visible = true;
                 label4.Visible = true;
                 label4.Text = "Blank";
-                pictureBox1.BackColor = Color.White;
+                pictureBox1.BackColor = Color.FromArgb(80, 110, 160);
                 currentBlock = "Blank";
             }
             else if (radioButton2.Checked)
@@ -1185,7 +1199,7 @@ namespace Maze_Search
                 goalIndices = new bool[N * N];
                 bool hasMultipleGoals = false;
                 int goalCount;
-                if(random.Next(1 , 3) == 1)
+                if (random.Next(1, 3) == 1)
                 {
                     hasMultipleGoals = false;
                     goalCount = 1;
@@ -1194,7 +1208,7 @@ namespace Maze_Search
                 {
                     goalCount = random.Next(1, (N / 2) + 1);
                 }
-                    int assignedGoals = 0;
+                int assignedGoals = 0;
                 while (assignedGoals < goalCount)
                 {
                     int goalIndex = random.Next(N * N);
@@ -1280,6 +1294,11 @@ namespace Maze_Search
             }
 
             Invalidate();
+        }
+
+        private void dataGridView1_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        {
+
         }
     }
 

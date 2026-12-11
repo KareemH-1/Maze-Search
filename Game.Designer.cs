@@ -62,6 +62,7 @@
             // label1
             // 
             label1.AutoSize = true;
+            label1.ForeColor = SystemColors.ButtonHighlight;
             label1.Location = new Point(41, 282);
             label1.Name = "label1";
             label1.Size = new Size(161, 20);
@@ -71,6 +72,7 @@
             // label2
             // 
             label2.AutoSize = true;
+            label2.ForeColor = SystemColors.ButtonHighlight;
             label2.Location = new Point(46, 37);
             label2.Name = "label2";
             label2.Size = new Size(51, 20);
@@ -88,6 +90,7 @@
             // radioButton1
             // 
             radioButton1.AutoSize = true;
+            radioButton1.ForeColor = SystemColors.ButtonHighlight;
             radioButton1.Location = new Point(41, 65);
             radioButton1.Name = "radioButton1";
             radioButton1.Size = new Size(70, 24);
@@ -100,6 +103,7 @@
             // radioButton2
             // 
             radioButton2.AutoSize = true;
+            radioButton2.ForeColor = SystemColors.ButtonHighlight;
             radioButton2.Location = new Point(41, 95);
             radioButton2.Name = "radioButton2";
             radioButton2.Size = new Size(61, 24);
@@ -112,6 +116,7 @@
             // radioButton3
             // 
             radioButton3.AutoSize = true;
+            radioButton3.ForeColor = SystemColors.ButtonHighlight;
             radioButton3.Location = new Point(41, 125);
             radioButton3.Name = "radioButton3";
             radioButton3.Size = new Size(61, 24);
@@ -124,6 +129,7 @@
             // radioButton4
             // 
             radioButton4.AutoSize = true;
+            radioButton4.ForeColor = SystemColors.ButtonHighlight;
             radioButton4.Location = new Point(41, 155);
             radioButton4.Name = "radioButton4";
             radioButton4.Size = new Size(88, 24);
@@ -136,6 +142,7 @@
             // radioButton5
             // 
             radioButton5.AutoSize = true;
+            radioButton5.ForeColor = SystemColors.ButtonHighlight;
             radioButton5.Location = new Point(41, 185);
             radioButton5.Name = "radioButton5";
             radioButton5.Size = new Size(123, 24);
@@ -148,6 +155,7 @@
             // radioButton6
             // 
             radioButton6.AutoSize = true;
+            radioButton6.ForeColor = SystemColors.ButtonHighlight;
             radioButton6.Location = new Point(41, 216);
             radioButton6.Name = "radioButton6";
             radioButton6.Size = new Size(132, 24);
@@ -169,6 +177,7 @@
             // label3
             // 
             label3.AutoSize = true;
+            label3.ForeColor = SystemColors.ButtonHighlight;
             label3.Location = new Point(41, 357);
             label3.Name = "label3";
             label3.Size = new Size(82, 20);
@@ -195,7 +204,7 @@
             // button1
             // 
             button1.BackColor = Color.Green;
-            button1.Location = new Point(42, 634);
+            button1.Location = new Point(42, 765);
             button1.Name = "button1";
             button1.Size = new Size(249, 46);
             button1.TabIndex = 13;
@@ -251,6 +260,7 @@
             // label5
             // 
             label5.AutoSize = true;
+            label5.ForeColor = SystemColors.ButtonHighlight;
             label5.Location = new Point(42, 420);
             label5.Name = "label5";
             label5.Size = new Size(126, 20);
@@ -260,6 +270,7 @@
             // label6
             // 
             label6.AutoSize = true;
+            label6.ForeColor = SystemColors.ButtonHighlight;
             label6.Location = new Point(50, 479);
             label6.Name = "label6";
             label6.Size = new Size(52, 20);
@@ -284,7 +295,7 @@
             panel1.Controls.Add(dataGridView1);
             panel1.Location = new Point(12, 806);
             panel1.Name = "panel1";
-            panel1.Size = new Size(1566, 237);
+            panel1.Size = new Size(1558, 237);
             panel1.TabIndex = 20;
             // 
             // dataGridView1
@@ -294,8 +305,9 @@
             dataGridView1.Location = new Point(0, 0);
             dataGridView1.Name = "dataGridView1";
             dataGridView1.RowHeadersWidth = 51;
-            dataGridView1.Size = new Size(1566, 237);
+            dataGridView1.Size = new Size(1558, 237);
             dataGridView1.TabIndex = 0;
+            dataGridView1.CellContentClick += dataGridView1_CellContentClick;
             // 
             // panel2
             // 
@@ -320,9 +332,9 @@
             panel2.Controls.Add(comboBox1);
             panel2.Controls.Add(label5);
             panel2.Controls.Add(label3);
-            panel2.Location = new Point(1599, 12);
+            panel2.Location = new Point(1590, 12);
             panel2.Name = "panel2";
-            panel2.Size = new Size(313, 1031);
+            panel2.Size = new Size(322, 1031);
             panel2.TabIndex = 21;
             // 
             // Game
