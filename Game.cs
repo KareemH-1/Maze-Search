@@ -155,6 +155,11 @@ namespace Maze_Search
             pictureBox1.SizeMode = PictureBoxSizeMode.Zoom;
             panel2.BackColor = Color.FromArgb(20, 33, 58);
             panel2.Paint += panel2_Paint;
+            panel2.Location = new Point(ClientSize.Width - panel2.Width - 12, 12);
+            panel2.Height = ClientSize.Height - 24;
+            panel2.AutoScroll = true;
+            panel1.SetBounds(12, ClientSize.Height - 250, panel2.Left - 24, 250);
+            panel1.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
         }
         private void panel2_Paint(object sender, PaintEventArgs e)
         {
@@ -388,15 +393,16 @@ namespace Maze_Search
             t.DefaultCellStyle.ForeColor = Color.White;
             t.DefaultCellStyle.SelectionBackColor = Color.FromArgb(45, 125, 215);
             t.DefaultCellStyle.SelectionForeColor = Color.White;
+            t.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
 
             string[] names = { "Step", "Current Node", "Action", "G Cost", "H Cost", "F Cost", "Parent Node", "Status" };
-            int[] widths = { 150, 200, 200, 200, 200, 200, 200, 200 };
+            //int[] widths = { 150, 200, 200, 200, 200, 200, 200, 200 };
 
             t.Columns.Clear();
             for (int i = 0; i < names.Length; i++)
             {
                 t.Columns.Add(names[i], names[i]);
-                t.Columns[i].Width = widths[i];
+                //t.Columns[i].Width = widths[i];
             }
         }
 
@@ -527,8 +533,8 @@ namespace Maze_Search
         {
 
             Tiles = new Grid[N, N];
-            int available = ClientSize.Height - GetGridTop() - gridBottomMargin - gridBorderThickness;
-            int availableWidth = ClientSize.Width - XB;
+            int available = panel1.Top - GetGridTop() - gridBorderThickness - 8;
+            int availableWidth = panel2.Left - XB - gridBorderThickness;
             if (availableWidth < available) available = availableWidth;
             int cellSize = available / N;
             if (cellSize < 10) cellSize = 10;
