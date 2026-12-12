@@ -208,7 +208,7 @@
             button1.Name = "button1";
             button1.Size = new Size(249, 46);
             button1.TabIndex = 13;
-            button1.Text = "Start";
+            button1.Text = "Run";
             button1.UseVisualStyleBackColor = false;
             button1.Click += button1_Click;
             // 
@@ -247,7 +247,7 @@
             // 
             trackBar1.LargeChange = 50;
             trackBar1.Location = new Point(42, 443);
-            trackBar1.Maximum = 1000;
+            trackBar1.Maximum = 300;
             trackBar1.Minimum = 50;
             trackBar1.Name = "trackBar1";
             trackBar1.Size = new Size(249, 56);

@@ -44,20 +44,22 @@ namespace Maze_Search
                     this.currIdx++;
                 }
 
-                RotateFlipType rotation;
-                switch (dir)
+                RotateFlipType rotation = RotateFlipType.RotateNoneFlipNone;
+                if (dir == 'l')
                 {
-                    case 'l':
-                        rotation = RotateFlipType.Rotate180FlipNone;
-                        break;
-                    case 'u':
-                        rotation = RotateFlipType.Rotate270FlipNone;
-                        break;
-                    case 'd':
-                        rotation = RotateFlipType.Rotate90FlipNone;
-                        break;
-                    default:
-                        return frame;
+                    rotation = RotateFlipType.Rotate180FlipNone;
+                }
+                else if (dir == 'u')
+                {
+                    rotation = RotateFlipType.Rotate270FlipNone;
+                }
+                else if (dir == 'd')
+                {
+                    rotation = RotateFlipType.Rotate90FlipNone;
+                }
+                else
+                {
+                    return frame;
                 }
 
                 Bitmap rotatedFrame = (Bitmap)frame.Clone();
@@ -71,6 +73,7 @@ namespace Maze_Search
         {
             public int x, y, width, height;
             public String type = "Blank";
+            public string searchType = "";
             public Bitmap img;
         }
 
@@ -89,8 +92,6 @@ namespace Maze_Search
         int N = 5;
         Grid[,] Tiles;
         int XB = 300, YB = 10;
-        int gridHeaderSpacing = 16;
-        int headerRowHeight = 22;
         int columnLabelHeight = 32;
         int columnGridGap = 6;
         int gridBottomMargin = 50;
@@ -106,11 +107,20 @@ namespace Maze_Search
 
         int eX = -1, eY = -1;
         int hoverX = -1, hoverY = -1;
+        System.Windows.Forms.Timer animationTimer;
+        Process pythonProcess;
+        algorithmOutput? animationOutput;
+        string animationAlgorithm = "";
+        List<int[]> animationFrontier = new List<int[]>();
+        int animationStepIndex;
+        int animationPathIndex;
+        bool isAnimating;
+        bool isClosing;
 
 
         private int GetGridTop()
         {
-            return YB + headerRowHeight + gridHeaderSpacing + columnLabelHeight + columnGridGap;
+            return YB + columnLabelHeight + columnGridGap;
         }
 
         void LoadImages()
@@ -124,6 +134,10 @@ namespace Maze_Search
         public Game()
         {
             InitializeComponent();
+            animationTimer = new System.Windows.Forms.Timer();
+            animationTimer.Tick += AnimationTimer_Tick;
+            FormClosing += Game_FormClosing;
+            FormClosed += Game_FormClosed;
             SetupTable();
             FillTestSteps();
             this.WindowState = FormWindowState.Maximized;
@@ -174,6 +188,42 @@ namespace Maze_Search
             this.Invalidate();
         }
 
+        private void Game_FormClosing(object? sender, FormClosingEventArgs e)
+        {
+            Process? runningProcess = pythonProcess;
+            if (runningProcess != null && !runningProcess.HasExited)
+            {
+                try
+                {
+                    runningProcess.Kill(true);
+                }
+                catch (InvalidOperationException) when (runningProcess.HasExited)
+                {
+                }
+                catch (InvalidOperationException ex)
+                {
+                    e.Cancel = true;
+                    MessageBox.Show("Could not stop the search process: " + ex.Message);
+                    return;
+                }
+                catch (System.ComponentModel.Win32Exception ex)
+                {
+                    e.Cancel = true;
+                    MessageBox.Show("Could not stop the search process: " + ex.Message);
+                    return;
+                }
+            }
+
+            isClosing = true;
+            animationTimer.Stop();
+        }
+
+        private void Game_FormClosed(object? sender, FormClosedEventArgs e)
+        {
+            animationTimer.Dispose();
+            Application.Exit();
+        }
+
         private string GetDataFolder(string name = "data")
         {
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
@@ -184,7 +234,11 @@ namespace Maze_Search
                 currentDir = currentDir.Parent;
             }
 
-            string rootDir = currentDir != null ? currentDir.FullName : baseDir;
+            string rootDir = baseDir;
+            if (currentDir != null)
+            {
+                rootDir = currentDir.FullName;
+            }
             string folderPath = Path.Combine(rootDir, name);
             Directory.CreateDirectory(folderPath);
             return folderPath;
@@ -263,13 +317,16 @@ namespace Maze_Search
             undoHistory.Add(new CellChange(cell, cell.type));
             redoHistory.Clear();
             cell.type = type;
+            cell.searchType = "";
             UpdateHistoryButtons();
         }
 
         private void UndoCellChange()
         {
+            if (isAnimating) return;
             if (undoHistory.Count == 0) return;
 
+            ClearSearchStates();
             CellChange change = undoHistory[undoHistory.Count - 1];
             undoHistory.RemoveAt(undoHistory.Count - 1);
             redoHistory.Add(new CellChange(change.Cell, change.Cell.type));
@@ -280,8 +337,10 @@ namespace Maze_Search
 
         private void RedoCellChange()
         {
+            if (isAnimating) return;
             if (redoHistory.Count == 0) return;
 
+            ClearSearchStates();
             CellChange change = redoHistory[redoHistory.Count - 1];
             redoHistory.RemoveAt(redoHistory.Count - 1);
             undoHistory.Add(new CellChange(change.Cell, change.Cell.type));
@@ -325,6 +384,8 @@ namespace Maze_Search
 
         bool PlaceBlock(int row, int col, bool isClick)
         {
+            if (isAnimating) return false;
+
             Grid cell = Tiles[row, col];
             string t = currentBlock;
 
@@ -334,6 +395,8 @@ namespace Maze_Search
             if ((t == "Start" || t == "Goal") && !isClick) return false;
 
             if (t != "Blank" && (cell.type == "Start" || cell.type == "Goal")) return false;
+
+            ClearSearchStates();
 
             if (t == "Start")
             {
@@ -594,6 +657,11 @@ namespace Maze_Search
                     for (int c = 0; c < N; c++)
                     {
                         Grid cell = Tiles[r, c];
+                        if (!g.IsVisible(cell.x, cell.y, cell.width, cell.height))
+                        {
+                            continue;
+                        }
+
                         g.DrawString(
                             c.ToString(),
                             axisFont,
@@ -708,6 +776,12 @@ namespace Maze_Search
                             }
 
                         }
+                        if (cell.searchType != "")
+                        {
+                            Brush searchBrush = new SolidBrush(GetSearchColor(cell.searchType));
+                            g.FillRectangle(searchBrush, cell.x, cell.y, cell.width, cell.height);
+                            searchBrush.Dispose();
+                        }
                         g.DrawRectangle(p, cell.x, cell.y, cell.width, cell.height);
                     }
                 }
@@ -716,16 +790,27 @@ namespace Maze_Search
 
                 Font font = new Font("system", 16f, FontStyle.Bold);
                 string gridLabel = $"Grid: {N}x{N}";
-                g.DrawString(gridLabel, font, Brushes.White, startX, YB);
-
-                int legendX = startX + (int)g.MeasureString(gridLabel, font).Width + 16;
-                int legendY = YB + 6;
-                legendX = DrawLegendItem(g, legendX, legendY, "Blank", Color.FromArgb(80, 110, 160));
-                legendX = DrawLegendItem(g, legendX, legendY, "Start", GetColor("Start"));
-                legendX = DrawLegendItem(g, legendX, legendY, "Goal", GetColor("Goal"));
-                legendX = DrawLegendItem(g, legendX, legendY, "Wall", Color.White, imgWall);
-                legendX = DrawLegendItem(g, legendX, legendY, "Mud", GetColor("Mud"), imgMud);
+                int legendX = 12;
+                int legendY = YB;
+                g.DrawString(gridLabel, font, Brushes.White, legendX, legendY);
+                legendY += 50;
+                DrawLegendItem(g, legendX, legendY, "Blank", Color.FromArgb(80, 110, 160));
+                legendY += 26;
+                DrawLegendItem(g, legendX, legendY, "Start", GetColor("Start"));
+                legendY += 26;
+                DrawLegendItem(g, legendX, legendY, "Goal", GetColor("Goal"));
+                legendY += 26;
+                DrawLegendItem(g, legendX, legendY, "Wall", Color.White, imgWall);
+                legendY += 26;
+                DrawLegendItem(g, legendX, legendY, "Mud", GetColor("Mud"), imgMud);
+                legendY += 26;
                 DrawLegendItem(g, legendX, legendY, "Water", GetColor("Water"), imgWater);
+                legendY += 26;
+                DrawLegendItem(g, legendX, legendY, "Explored", GetSearchColor("explored"));
+                legendY += 26;
+                DrawLegendItem(g, legendX, legendY, "Frontier", GetSearchColor("frontier"));
+                legendY += 26;
+                DrawLegendItem(g, legendX, legendY, "Path", GetSearchColor("path"));
 
                 font.Dispose();
                 axisFont.Dispose();
@@ -787,15 +872,20 @@ namespace Maze_Search
 
         Color GetColor(string type)
         {
-            switch (type)
-            {
-                case "Start": return Color.FromArgb(30, 110, 220);
-                case "Goal": return Color.FromArgb(240, 180, 0);
-                case "Obstacle": return Color.FromArgb(40, 40, 40);
-                case "Mud": return Color.FromArgb(139, 100, 60);
-                case "Water": return Color.FromArgb(100, 170, 230);
-                default: return Color.FromArgb(80, 110, 160);
-            }
+            if (type == "Start") return Color.FromArgb(30, 110, 220);
+            if (type == "Goal") return Color.FromArgb(240, 180, 0);
+            if (type == "Obstacle") return Color.FromArgb(40, 40, 40);
+            if (type == "Mud") return Color.FromArgb(139, 100, 60);
+            if (type == "Water") return Color.FromArgb(100, 170, 230);
+            return Color.FromArgb(80, 110, 160);
+        }
+
+        private Color GetSearchColor(string type)
+        {
+            if (type == "explored") return Color.FromArgb(155, Color.Red);
+            if (type == "frontier") return Color.FromArgb(155, Color.Yellow);
+            if (type == "path") return Color.FromArgb(155, Color.Green);
+            return Color.Transparent;
         }
 
         void radiocheck()
@@ -879,6 +969,8 @@ namespace Maze_Search
 
         private void button2_Click(object sender, EventArgs e)
         {
+            if (isAnimating) return;
+
             radioButton1.Checked = false;
             radioButton2.Checked = false;
             radioButton3.Checked = false;
@@ -887,6 +979,7 @@ namespace Maze_Search
             radioButton6.Checked = false;
             comboBox1.SelectedIndex = -1;
             label4.Visible = false;
+            ClearSearchStates();
             for (int i = 0; i < N; i++)
             {
                 for (int j = 0; j < N; j++)
@@ -899,7 +992,7 @@ namespace Maze_Search
 
         private void textBox1_KeyDown(object sender, KeyEventArgs e)
         {
-            if (e.KeyCode == Keys.Enter)
+            if (e.KeyCode == Keys.Enter && !isAnimating)
             {
                 e.SuppressKeyPress = true;
                 string text = textBox1.Text.Trim();
@@ -955,11 +1048,13 @@ namespace Maze_Search
         private void trackBar1_Scroll(object sender, EventArgs e)
         {
             label6.Text = trackBar1.Value.ToString() + "ms";
-            //animationTimer.Interval = trackBar1.Value;
+            animationTimer.Interval = trackBar1.Value;
         }
 
         private async void button1_Click(object sender, EventArgs e)
         {
+            if (isAnimating) return;
+
             if (Tiles == null || N <= 0)
             {
                 MessageBox.Show("Set the grid size before starting the search.");
@@ -1025,38 +1120,233 @@ namespace Maze_Search
             }
 
             input.start = new int[] { startRow, startColumn };
-            sendJson(input);
-            await RunPythonScript(Path.Combine("Algorithms", "search_algorithms.py"));
-
-            algorithmOutput output = readJson();
-
-
-            if (output.error != "")
+            isAnimating = true;
+            SetSearchControlsEnabled(false);
+            ClearSearchStates();
+            Invalidate();
+            try
             {
-                MessageBox.Show(output.error);
+                sendJson(input);
+                await RunPythonScript(Path.Combine("Algorithms", "search_algorithms.py"));
+                if (isClosing) return;
+
+                algorithmOutput output = readJson();
+                if (output.error != "")
+                {
+                    MessageBox.Show(output.error);
+                    EndSearchAnimation();
+                    return;
+                }
+
+                StartSearchAnimation(output, selectedAlgorithm);
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show("Search failed: " + ex.Message);
+                EndSearchAnimation();
+            }
+            catch (IOException ex)
+            {
+                MessageBox.Show("Search failed: " + ex.Message);
+                EndSearchAnimation();
+            }
+            catch (JsonException ex)
+            {
+                MessageBox.Show("Search failed: " + ex.Message);
+                EndSearchAnimation();
+            }
+            catch (System.ComponentModel.Win32Exception ex)
+            {
+                MessageBox.Show("Search failed: " + ex.Message);
+                EndSearchAnimation();
+            }
+        }
+
+        private void StartSearchAnimation(algorithmOutput output, string selectedAlgorithm)
+        {
+            animationOutput = output;
+            animationAlgorithm = selectedAlgorithm;
+            animationFrontier.Clear();
+            animationStepIndex = 0;
+            animationPathIndex = 0;
+            animationTimer.Interval = trackBar1.Value;
+            animationTimer.Start();
+        }
+
+        private void AnimationTimer_Tick(object? sender, EventArgs e)
+        {
+            if (animationOutput != null && animationOutput.steps != null &&
+                animationStepIndex < animationOutput.steps.Count)
+            {
+                searchStep step = animationOutput.steps[animationStepIndex];
+                ClearFrontierHighlights();
+
+                if (IsValidCoordinate(step.explored))
+                {
+                    Grid exploredCell = Tiles[step.explored[0], step.explored[1]];
+                    exploredCell.searchType = "explored";
+                    InvalidateCell(exploredCell);
+                }
+
+                if (step.frontier != null)
+                {
+                    foreach (int[] coordinate in step.frontier)
+                    {
+                        if (!IsValidCoordinate(coordinate))
+                        {
+                            continue;
+                        }
+
+                        Grid frontierCell = Tiles[coordinate[0], coordinate[1]];
+                        if (frontierCell.searchType == "explored" ||
+                            frontierCell.searchType == "frontier")
+                        {
+                            continue;
+                        }
+
+                        frontierCell.searchType = "frontier";
+                        animationFrontier.Add(coordinate);
+                        InvalidateCell(frontierCell);
+                    }
+                }
+
+                animationStepIndex++;
                 return;
             }
 
-            string goal = "None";
-            if (output.goal_reached != null && output.goal_reached.Length == 2)
+            if (animationOutput != null && animationOutput.path != null &&
+                animationPathIndex < animationOutput.path.Count)
             {
-                goal = FormatGoalName(output.goal_reached);
+                if (animationPathIndex == 0)
+                {
+                    ClearFrontierHighlights();
+                }
+
+                int[] coordinate = animationOutput.path[animationPathIndex];
+                if (IsValidCoordinate(coordinate))
+                {
+                    Grid pathCell = Tiles[coordinate[0], coordinate[1]];
+                    pathCell.searchType = "path";
+                    InvalidateCell(pathCell);
+                }
+
+                animationPathIndex++;
+                return;
             }
 
-            string path = string.Join(" -> ", output.path.Select(FormatCoordinate));
+            if (animationOutput != null &&
+                (animationOutput.path == null || animationOutput.path.Count == 0))
+            {
+                ClearFrontierHighlights();
+            }
+
+            animationTimer.Stop();
+            ShowSearchResult();
+            EndSearchAnimation();
+        }
+
+        private void ClearFrontierHighlights()
+        {
+            foreach (int[] coordinate in animationFrontier)
+            {
+                if (IsValidCoordinate(coordinate))
+                {
+                    Grid cell = Tiles[coordinate[0], coordinate[1]];
+                    if (cell.searchType == "frontier")
+                    {
+                        cell.searchType = "";
+                        InvalidateCell(cell);
+                    }
+                }
+            }
+
+            animationFrontier.Clear();
+        }
+
+        private void InvalidateCell(Grid cell)
+        {
+            Invalidate(new Rectangle(cell.x, cell.y, cell.width + 1, cell.height + 1));
+        }
+
+        private bool IsValidCoordinate(int[]? coordinate)
+        {
+            if (coordinate == null || coordinate.Length != 2 ||
+                coordinate[0] < 0 || coordinate[0] >= N ||
+                coordinate[1] < 0 || coordinate[1] >= N)
+            {
+                return false;
+            }
+
+            return true;
+        }
+
+        private void ShowSearchResult()
+        {
+            if (animationOutput == null) return;
+
+            string goal = "None";
+            if (animationOutput.goal_reached != null && animationOutput.goal_reached.Length == 2)
+            {
+                goal = FormatGoalName(animationOutput.goal_reached);
+            }
+
+            string path = "";
+            if (animationOutput.path != null)
+            {
+                path = string.Join(" -> ", animationOutput.path.Select(FormatCoordinate));
+            }
             if (path == "")
             {
                 path = "No path found";
             }
 
-            string result = "Algorithm: " + selectedAlgorithm + "\n"
+            string result = "Algorithm: " + animationAlgorithm + "\n"
                 + "Goal reached: " + goal + "\n"
-                + "Path cost: " + output.path_cost + "\n"
-                + "Expanded: " + output.expanded + "\n"
-                + "Time: " + output.time + " seconds\n"
+                + "Path cost: " + animationOutput.path_cost + "\n"
+                + "Expanded: " + animationOutput.expanded + "\n"
+                + "Time: " + animationOutput.time + " seconds\n"
                 + "Path: " + path;
 
             MessageBox.Show(result);
+        }
+
+        private void EndSearchAnimation()
+        {
+            animationTimer.Stop();
+            animationOutput = null;
+            isAnimating = false;
+            SetSearchControlsEnabled(true);
+        }
+
+        private void ClearSearchStates()
+        {
+            if (Tiles == null) return;
+            animationFrontier.Clear();
+
+            for (int row = 0; row < N; row++)
+            {
+                for (int column = 0; column < N; column++)
+                {
+                    Tiles[row, column].searchType = "";
+                }
+            }
+        }
+
+        private void SetSearchControlsEnabled(bool enabled)
+        {
+            button1.Enabled = enabled;
+            button2.Enabled = enabled;
+            button3.Enabled = enabled && undoHistory.Count > 0;
+            button4.Enabled = enabled && redoHistory.Count > 0;
+            button5.Enabled = enabled;
+            textBox1.Enabled = enabled;
+            comboBox1.Enabled = enabled;
+            radioButton1.Enabled = enabled;
+            radioButton2.Enabled = enabled;
+            radioButton3.Enabled = enabled;
+            radioButton4.Enabled = enabled;
+            radioButton5.Enabled = enabled;
+            radioButton6.Enabled = enabled;
         }
 
         private string FormatCoordinate(int[] coordinate)
@@ -1144,13 +1434,24 @@ namespace Maze_Search
 
             using Process process = new Process { StartInfo = startInfo };
             process.Start();
-
-            string errors = await process.StandardError.ReadToEndAsync();
-            await process.WaitForExitAsync();
-
-            if (process.ExitCode != 0)
+            pythonProcess = process;
+            try
             {
-                throw new InvalidOperationException("Python error: " + errors);
+                string errors = await process.StandardError.ReadToEndAsync();
+                await process.WaitForExitAsync();
+                if (isClosing) return;
+
+                if (process.ExitCode != 0)
+                {
+                    throw new InvalidOperationException("Python error: " + errors);
+                }
+            }
+            finally
+            {
+                if (ReferenceEquals(pythonProcess, process))
+                {
+                    pythonProcess = null;
+                }
             }
         }
 
@@ -1176,6 +1477,7 @@ namespace Maze_Search
 
         private async void button5_Click(object sender, EventArgs e)
         {
+            if (isAnimating) return;
             button5.Enabled = false;
             button1.Enabled = false;
             try
@@ -1184,8 +1486,11 @@ namespace Maze_Search
             }
             finally
             {
-                button5.Enabled = true;
-                button1.Enabled = true;
+                if (!isClosing && !IsDisposed)
+                {
+                    button5.Enabled = true;
+                    button1.Enabled = true;
+                }
             }
         }
 
@@ -1279,6 +1584,8 @@ namespace Maze_Search
 
                 sendJson(validationInput);
                 await RunPythonScript(Path.Combine("Algorithms", "search_algorithms.py"));
+                if (isClosing) return;
+
                 algorithmOutput validationOutput = readJson();
                 if (validationOutput.error != "")
                 {
@@ -1295,6 +1602,7 @@ namespace Maze_Search
             {
                 for (int column = 0; column < N; column++)
                 {
+                    Tiles[row, column].searchType = "";
                     ChangeCellType(Tiles[row, column], randomizedTypes[row, column]);
                 }
             }
@@ -1321,12 +1629,19 @@ namespace Maze_Search
     public class algorithmOutput
     {
         public List<int[]> explored = new List<int[]>();
+        public List<searchStep> steps = new List<searchStep>();
         public List<int[]> path = new List<int[]>();
         public int[] goal_reached = new int[0];
-        public float path_cost;
+        public float? path_cost;
         public int expanded;
         public float time;
         public string error = "";
+    }
+
+    public class searchStep
+    {
+        public int[] explored = new int[2];
+        public List<int[]> frontier = new List<int[]>();
     }
 
 }

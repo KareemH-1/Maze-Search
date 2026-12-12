@@ -143,6 +143,7 @@ def a_star(start, goals, walls, costs, n):
    gcost = {start: 0}
    parent = {start: None}
    explored = []
+   steps = []
 
    directions = [(0, 1), (1, 0), (0, -1), (-1, 0)]
 
@@ -158,6 +159,10 @@ def a_star(start, goals, walls, costs, n):
        explored.append(current_node)
 
        if current_node in goals:
+           frontier_nodes = []
+           for priority, path_cost, node in frontier:
+               frontier_nodes.append(node)
+           steps.append(create_animation_step(current_node, frontier_nodes))
 
            path = []
            node = current_node
@@ -170,6 +175,7 @@ def a_star(start, goals, walls, costs, n):
 
            return {
                "explored": explored,
+               "steps": steps,
                "path": path,
                "goal_reached": current_node,
                "path_cost": current_g,
@@ -200,13 +206,27 @@ def a_star(start, goals, walls, costs, n):
 
                frontier.append((f_cost, new_cost, neighbor))
 
+       frontier_nodes = []
+       for priority, path_cost, node in frontier:
+           frontier_nodes.append(node)
+       steps.append(create_animation_step(current_node, frontier_nodes))
+
    return {
        "explored": explored,
+       "steps": steps,
        "path": [],
        "goal_reached": None,
        "path_cost": None,
        "expanded": len(explored)
    }
+
+
+def create_animation_step(node, frontier):
+    return {
+        "explored": list(node),
+        "frontier": [list(position) for position in frontier]
+    }
+
 
 # start (x,y)
 # goals [(x,y), ....]
@@ -257,9 +277,17 @@ def DFS(start, goals, walls, costs,n):
     parent = {}
     path_cost = 0
     parent[start]=None
+    steps = []
+    expanded_nodes = set()
     while len(stack) > 0:
         current_node = stack[len(stack)-1]
+        expanded_nodes.add(current_node)
         if(current_node in goals):
+            frontier_nodes = []
+            for node in stack:
+                if node not in expanded_nodes:
+                    frontier_nodes.append(node)
+            steps.append(create_animation_step(current_node, frontier_nodes))
             path=[]
             goal=current_node
             while parent[current_node] != None:
@@ -274,6 +302,7 @@ def DFS(start, goals, walls, costs,n):
                 "path": path,
                 "path_cost": path_cost,
                 "explored": visited,
+                "steps": steps,
                 "expanded": len(visited)
             }
                      
@@ -305,6 +334,12 @@ def DFS(start, goals, walls, costs,n):
         else:
             stack.pop()
 
+        frontier_nodes = []
+        for node in stack:
+            if node not in expanded_nodes:
+                frontier_nodes.append(node)
+        steps.append(create_animation_step(current_node, frontier_nodes))
+
     path_cost = 0
     for location in visited:
         path_cost += costs.get(location, 1)
@@ -314,6 +349,7 @@ def DFS(start, goals, walls, costs,n):
                 "path": [],
                 "path_cost": path_cost,
                 "explored": visited,
+                "steps": steps,
                 "expanded": len(visited)
             }
 
@@ -338,6 +374,7 @@ def UCS(start, goals, walls, costs , n):
 
     frontier = [(0, start)]
     visited = [(start, 0 , None)] # (node, cost, parent)
+    steps = []
     
     while len(frontier) > 0:
         frontier.sort(key=lambda x: x[0]) 
@@ -345,6 +382,10 @@ def UCS(start, goals, walls, costs , n):
         pop_cost, pop_node = popped
         
         if pop_node in goals:
+            frontier_nodes = []
+            for cost, node in frontier:
+                frontier_nodes.append(node)
+            steps.append(create_animation_step(pop_node, frontier_nodes))
             path = []
             current_node = pop_node
             while current_node is not None:
@@ -357,6 +398,7 @@ def UCS(start, goals, walls, costs , n):
             path.reverse()
             return {
                 "explored": [r[0] for r in visited],
+                "steps": steps,
                 "path": path,
                 "goal_reached": pop_node,
                 "path_cost": pop_cost,
@@ -387,6 +429,10 @@ def UCS(start, goals, walls, costs , n):
                                 visited[i] = (neighbor, new_cost, pop_node)
                                 break
             
+        frontier_nodes = []
+        for cost, node in frontier:
+            frontier_nodes.append(node)
+        steps.append(create_animation_step(pop_node, frontier_nodes))
             
     path_cost = 0
     for node_data in visited:
@@ -394,6 +440,7 @@ def UCS(start, goals, walls, costs , n):
 
     return {
         "explored": [r[0] for r in visited],
+        "steps": steps,
         "path": [],
         "goal_reached": None,
         "path_cost": path_cost,
@@ -407,6 +454,7 @@ def BFS(start, goals, walls, costs , n):
     visited = [(start, 0, None)]
 
     explored = []
+    steps = []
 
     while len(frontier) > 0:
 
@@ -415,6 +463,7 @@ def BFS(start, goals, walls, costs , n):
         explored.append(pop_node)
 
         if pop_node in goals:
+            steps.append(create_animation_step(pop_node, frontier))
 
             path = []
             current_node = pop_node
@@ -436,6 +485,7 @@ def BFS(start, goals, walls, costs , n):
 
             return {
                 "explored": explored,
+                "steps": steps,
                 "path": path,
                 "goal_reached": pop_node,
                 "path_cost": pop_cost,
@@ -472,12 +522,15 @@ def BFS(start, goals, walls, costs , n):
 
                         visited.append((neighbor, new_cost, pop_node))
 
+        steps.append(create_animation_step(pop_node, frontier))
+
     path_cost = 0
     for location in explored:
         path_cost += costs.get(location, 1)
 
     return {
         "explored": explored,
+        "steps": steps,
         "path": [],
         "goal_reached": None,
         "path_cost": path_cost,
