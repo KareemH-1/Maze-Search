@@ -6,13 +6,11 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
-using System.Media;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement;
 
 namespace Maze_Search
 {
@@ -20,60 +18,17 @@ namespace Maze_Search
     {
         class Pacman
         {
-            public int x, y, width, height;
             public int pathIdx = 0;
             public char dir = 'r';
-
-            public bool doAnimation = false;
-
             public List<Bitmap> animation = new List<Bitmap>();
             public int currIdx = 0;
-
-            Bitmap getFrame()
-            {
-                if (animation.Count == 0) return null;
-
-                Bitmap frame;
-                if (doAnimation == false)
-                {
-                    frame = animation[0];
-                }
-                else
-                {
-                    frame = animation[currIdx];
-                    this.currIdx++;
-                }
-
-                RotateFlipType rotation = RotateFlipType.RotateNoneFlipNone;
-                if (dir == 'l')
-                {
-                    rotation = RotateFlipType.Rotate180FlipNone;
-                }
-                else if (dir == 'u')
-                {
-                    rotation = RotateFlipType.Rotate270FlipNone;
-                }
-                else if (dir == 'd')
-                {
-                    rotation = RotateFlipType.Rotate90FlipNone;
-                }
-                else
-                {
-                    return frame;
-                }
-
-                Bitmap rotatedFrame = (Bitmap)frame.Clone();
-                rotatedFrame.RotateFlip(rotation);
-                return rotatedFrame;
-            }
-
-
         }
         class Grid
         {
             public int x, y, width, height;
             public String type = "Blank";
             public string searchType = "";
+            public bool isCurrentPopped;
             public Bitmap img;
         }
 
@@ -91,6 +46,7 @@ namespace Maze_Search
 
         int N = 5;
         Grid[,] Tiles;
+        Grid currentPoppedCell;
         int XB = 300, YB = 10;
         int columnLabelHeight = 32;
         int columnGridGap = 6;
@@ -101,7 +57,19 @@ namespace Maze_Search
         String currentBlock = "None";
         int r = -1, c = -1;
         bool isMouseDown = false;
-        Bitmap imgWall, imgMud, imgWater, imgEraser;
+        Bitmap imgWall, imgMud, imgWater, imgEraser, imgCherry;
+        Pacman pacman = new Pacman();
+        List<int[]> pacmanPath = new List<int[]>();
+        int[]? pacmanGoal;
+        int pacmanAnimationInterval = 250;
+        int pacmanCurrentInterval = 250;
+        int pacmanMovementEdgeCount;
+        int pacmanMovementTickIndex;
+        int pacmanMovementTickTarget;
+        bool isPacmanMoving;
+        bool isPacmanEating;
+        bool showPacmanAnimation;
+        bool showGoalCherry;
         List<CellChange> undoHistory = new List<CellChange>();
         List<CellChange> redoHistory = new List<CellChange>();
 
@@ -130,6 +98,14 @@ namespace Maze_Search
             imgMud = new Bitmap(Path.Combine(dir, "mud.png"));
             imgWater = new Bitmap(Path.Combine(dir, "water.jpg"));
             imgEraser = new Bitmap(Path.Combine(dir, "Eraser.png"));
+            imgCherry = new Bitmap(Path.Combine(dir, "Cherry.png"));
+
+            string pacmanDir = Path.Combine(dir, "pacman");
+            for (int frameIndex = 0; frameIndex <= 10; frameIndex++)
+            {
+                string framePath = Path.Combine(pacmanDir, "pacman" + frameIndex + ".png");
+                pacman.animation.Add(new Bitmap(framePath));
+            }
         }
         public Game()
         {
@@ -221,6 +197,11 @@ namespace Maze_Search
         private void Game_FormClosed(object? sender, FormClosedEventArgs e)
         {
             animationTimer.Dispose();
+            imgCherry.Dispose();
+            for (int frameIndex = 0; frameIndex < pacman.animation.Count; frameIndex++)
+            {
+                pacman.animation[frameIndex].Dispose();
+            }
             Application.Exit();
         }
 
@@ -245,6 +226,18 @@ namespace Maze_Search
         }
         private void Game_MouseMove(object sender, MouseEventArgs e)
         {
+            if (isAnimating)
+            {
+                r = -1;
+                c = -1;
+                hoverX = -1;
+                hoverY = -1;
+                eX = -1;
+                eY = -1;
+                this.Cursor = Cursors.Arrow;
+                return;
+            }
+
             int oldEX = eX, oldEY = eY;
             int oldHoverX = hoverX, oldHoverY = hoverY;
             hoverX = e.X;
@@ -568,7 +561,7 @@ namespace Maze_Search
         }
         void DrawCellCoordinates(Graphics g)
         {
-            if (r == -1 || c == -1 || hoverX == -1 || hoverY == -1) return;
+            if (isAnimating || r == -1 || c == -1 || hoverX == -1 || hoverY == -1) return;
 
             string coordinates = $"({r},{c})";
             int padding = 4;
@@ -596,6 +589,7 @@ namespace Maze_Search
         {
 
             Tiles = new Grid[N, N];
+            currentPoppedCell = null;
             int available = panel1.Top - GetGridTop() - gridBorderThickness - 8;
             int availableWidth = panel2.Left - XB - gridBorderThickness;
             if (availableWidth < available) available = availableWidth;
@@ -783,6 +777,21 @@ namespace Maze_Search
                             searchBrush.Dispose();
                         }
                         g.DrawRectangle(p, cell.x, cell.y, cell.width, cell.height);
+                        if (cell.isCurrentPopped)
+                        {
+                            int inset = 3;
+                            int highlightWidth = Math.Max(1, cell.width - inset * 2);
+                            int highlightHeight = Math.Max(1, cell.height - inset * 2);
+                            int penWidth = Math.Max(2, Math.Min(cell.width, cell.height) / 18);
+                            Pen currentNodePen = new Pen(Color.Cyan, penWidth);
+                            g.DrawRectangle(
+                                currentNodePen,
+                                cell.x + inset,
+                                cell.y + inset,
+                                highlightWidth,
+                                highlightHeight);
+                            currentNodePen.Dispose();
+                        }
                     }
                 }
 
@@ -810,6 +819,8 @@ namespace Maze_Search
                 legendY += 26;
                 DrawLegendItem(g, legendX, legendY, "Frontier", GetSearchColor("frontier"));
                 legendY += 26;
+                DrawLegendItem(g, legendX, legendY, "Current popped", Color.Cyan);
+                legendY += 26;
                 DrawLegendItem(g, legendX, legendY, "Path", GetSearchColor("path"));
 
                 font.Dispose();
@@ -834,7 +845,70 @@ namespace Maze_Search
             );
             borderP.Dispose();
 
+            DrawPacmanAndCherry(g);
 
+        }
+
+        private void DrawPacmanAndCherry(Graphics g)
+        {
+            if (!showPacmanAnimation && !showGoalCherry)
+            {
+                return;
+            }
+
+            if (showPacmanAnimation && pacmanPath.Count > 0 && pacman.animation.Count > 0)
+            {
+                int[] coordinate = pacmanPath[pacman.pathIdx];
+                if (IsValidCoordinate(coordinate))
+                {
+                    Grid pacmanCell = Tiles[coordinate[0], coordinate[1]];
+                    Bitmap frame = pacman.animation[pacman.currIdx];
+                    float scale = pacmanCell.width * 2f / frame.Width;
+                    float imageWidth = frame.Width * scale;
+                    float imageHeight = frame.Height * scale;
+                    float centerX = pacmanCell.x + pacmanCell.width / 2f;
+                    float centerY = pacmanCell.y + pacmanCell.height / 2f;
+                    float bodyCenterX = frame.Width * 0.2675f;
+                    float bodyCenterY = frame.Height / 2f;
+                    float rotation = 0f;
+                    if (pacman.dir == 'l')
+                    {
+                        rotation = 180f;
+                    }
+                    else if (pacman.dir == 'u')
+                    {
+                        rotation = 270f;
+                    }
+                    else if (pacman.dir == 'd')
+                    {
+                        rotation = 90f;
+                    }
+
+                    g.TranslateTransform(centerX, centerY);
+                    g.RotateTransform(rotation);
+                    g.DrawImage(
+                        frame,
+                        -bodyCenterX * scale,
+                        -bodyCenterY * scale,
+                        imageWidth,
+                        imageHeight);
+                    g.RotateTransform(-rotation);
+                    g.TranslateTransform(-centerX, -centerY);
+                }
+            }
+
+            if (showGoalCherry && IsValidCoordinate(pacmanGoal))
+            {
+                Grid goalCell = Tiles[pacmanGoal[0], pacmanGoal[1]];
+                int cherryWidth = goalCell.width * 2 / 3;
+                int cherryHeight = goalCell.height * 2 / 3;
+                Rectangle cherryBounds = new Rectangle(
+                    goalCell.x + (goalCell.width - cherryWidth) / 2,
+                    goalCell.y + (goalCell.height - cherryHeight) / 2,
+                    cherryWidth,
+                    cherryHeight);
+                g.DrawImage(imgCherry, cherryBounds);
+            }
         }
 
         private Font CreateScaledCellFont(float cellSizeRatio)
@@ -1016,6 +1090,7 @@ namespace Maze_Search
                     return;
                 }
 
+                ClearSearchStates();
                 N = nc;
                 createGrid();
                 undoHistory.Clear();
@@ -1048,7 +1123,14 @@ namespace Maze_Search
         private void trackBar1_Scroll(object sender, EventArgs e)
         {
             label6.Text = trackBar1.Value.ToString() + "ms";
-            animationTimer.Interval = trackBar1.Value;
+            if (isPacmanMoving || isPacmanEating)
+            {
+                animationTimer.Interval = pacmanCurrentInterval;
+            }
+            else
+            {
+                animationTimer.Interval = trackBar1.Value;
+            }
         }
 
         private async void button1_Click(object sender, EventArgs e)
@@ -1169,6 +1251,15 @@ namespace Maze_Search
             animationFrontier.Clear();
             animationStepIndex = 0;
             animationPathIndex = 0;
+            pacmanPath.Clear();
+            pacman.pathIdx = 0;
+            pacman.currIdx = 0;
+            pacman.dir = 'r';
+            pacmanGoal = null;
+            isPacmanMoving = false;
+            isPacmanEating = false;
+            showPacmanAnimation = false;
+            showGoalCherry = false;
             animationTimer.Interval = trackBar1.Value;
             animationTimer.Start();
         }
@@ -1181,17 +1272,27 @@ namespace Maze_Search
                 searchStep step = animationOutput.steps[animationStepIndex];
                 ClearFrontierHighlights();
 
+                if (currentPoppedCell != null)
+                {
+                    currentPoppedCell.isCurrentPopped = false;
+                    InvalidateCell(currentPoppedCell);
+                    currentPoppedCell = null;
+                }
+
                 if (IsValidCoordinate(step.explored))
                 {
                     Grid exploredCell = Tiles[step.explored[0], step.explored[1]];
                     exploredCell.searchType = "explored";
+                    exploredCell.isCurrentPopped = true;
+                    currentPoppedCell = exploredCell;
                     InvalidateCell(exploredCell);
                 }
 
                 if (step.frontier != null)
                 {
-                    foreach (int[] coordinate in step.frontier)
+                    for (int frontierIndex = 0; frontierIndex < step.frontier.Count; frontierIndex++)
                     {
+                        int[] coordinate = step.frontier[frontierIndex];
                         if (!IsValidCoordinate(coordinate))
                         {
                             continue;
@@ -1220,6 +1321,7 @@ namespace Maze_Search
                 if (animationPathIndex == 0)
                 {
                     ClearFrontierHighlights();
+                    animationTimer.Interval = trackBar1.Value;
                 }
 
                 int[] coordinate = animationOutput.path[animationPathIndex];
@@ -1231,6 +1333,80 @@ namespace Maze_Search
                 }
 
                 animationPathIndex++;
+                return;
+            }
+
+            if (isPacmanEating)
+            {
+                if (pacman.currIdx < pacman.animation.Count - 1)
+                {
+                    pacman.currIdx++;
+                    int[] currentCoordinate = pacmanPath[pacman.pathIdx];
+                    InvalidateCell(Tiles[currentCoordinate[0], currentCoordinate[1]]);
+                    return;
+                }
+
+                animationTimer.Stop();
+                isPacmanEating = false;
+                ShowSearchResult();
+                EndSearchAnimation();
+                return;
+            }
+
+            if (isPacmanMoving)
+            {
+                if (pacman.pathIdx < pacmanPath.Count - 1)
+                {
+                    int[] currentCoordinate = pacmanPath[pacman.pathIdx];
+                    pacmanMovementTickIndex++;
+                    int nextPathIndex = pacmanMovementTickIndex *
+                        pacmanMovementEdgeCount / pacmanMovementTickTarget;
+                    if (nextPathIndex <= pacman.pathIdx)
+                    {
+                        nextPathIndex = pacman.pathIdx + 1;
+                    }
+                    if (nextPathIndex >= pacmanPath.Count)
+                    {
+                        nextPathIndex = pacmanPath.Count - 1;
+                    }
+
+                    for (int pathIndex = pacman.pathIdx + 1;
+                        pathIndex <= nextPathIndex;
+                        pathIndex++)
+                    {
+                        pacman.dir = GetPacmanDirection(
+                            pacmanPath[pathIndex - 1],
+                            pacmanPath[pathIndex]);
+                    }
+
+                    pacman.pathIdx = nextPathIndex;
+                    int[] nextCoordinate = pacmanPath[pacman.pathIdx];
+                    if (pacman.pathIdx == pacmanPath.Count - 1)
+                    {
+                        StartPacmanEating();
+                    }
+                    else
+                    {
+                        pacman.currIdx = 0;
+                    }
+                    InvalidateCell(Tiles[currentCoordinate[0], currentCoordinate[1]]);
+                    InvalidateCell(Tiles[nextCoordinate[0], nextCoordinate[1]]);
+                    return;
+                }
+
+                StartPacmanEating();
+                return;
+            }
+
+            if (animationOutput != null && animationOutput.path != null &&
+                animationOutput.path.Count > 0)
+            {
+                if (!StartPacmanMovement())
+                {
+                    animationTimer.Stop();
+                    MessageBox.Show("The search returned an invalid path.");
+                    EndSearchAnimation();
+                }
                 return;
             }
 
@@ -1247,8 +1423,9 @@ namespace Maze_Search
 
         private void ClearFrontierHighlights()
         {
-            foreach (int[] coordinate in animationFrontier)
+            for (int frontierIndex = 0; frontierIndex < animationFrontier.Count; frontierIndex++)
             {
+                int[] coordinate = animationFrontier[frontierIndex];
                 if (IsValidCoordinate(coordinate))
                 {
                     Grid cell = Tiles[coordinate[0], coordinate[1]];
@@ -1261,6 +1438,101 @@ namespace Maze_Search
             }
 
             animationFrontier.Clear();
+        }
+
+        private bool StartPacmanMovement()
+        {
+            if (animationOutput == null || animationOutput.path == null ||
+                animationOutput.path.Count == 0 || pacman.animation.Count == 0)
+            {
+                return false;
+            }
+
+            pacmanPath.Clear();
+            for (int pathIndex = 0; pathIndex < animationOutput.path.Count; pathIndex++)
+            {
+                int[] coordinate = animationOutput.path[pathIndex];
+                if (!IsValidCoordinate(coordinate))
+                {
+                    pacmanPath.Clear();
+                    return false;
+                }
+
+                pacmanPath.Add(coordinate);
+            }
+
+            if (pacmanPath.Count == 0)
+            {
+                return false;
+            }
+
+            pacman.pathIdx = 0;
+            pacman.currIdx = 0;
+            if (pacmanPath.Count > 1)
+            {
+                pacman.dir = GetPacmanDirection(pacmanPath[0], pacmanPath[1]);
+            }
+            pacmanGoal = animationOutput.goal_reached;
+            showPacmanAnimation = true;
+            showGoalCherry = IsValidCoordinate(pacmanGoal);
+            isPacmanMoving = true;
+            ConfigurePacmanAnimationSpeed();
+            Invalidate();
+            return true;
+        }
+
+        private void ConfigurePacmanAnimationSpeed()
+        {
+            int minimumTimerInterval = 15;
+            int maximumAnimationDuration = 10000;
+            int eatingTicks = pacman.animation.Count + 1;
+
+            pacmanMovementEdgeCount = pacmanPath.Count - 1;
+            pacmanMovementTickIndex = 0;
+            pacmanMovementTickTarget = pacmanMovementEdgeCount;
+
+            int totalAnimationTicks = pacmanMovementEdgeCount + eatingTicks;
+            int interval = maximumAnimationDuration / totalAnimationTicks;
+            if (interval > pacmanAnimationInterval)
+            {
+                interval = pacmanAnimationInterval;
+            }
+
+            if (interval < minimumTimerInterval)
+            {
+                interval = minimumTimerInterval;
+                int maximumTimerTicks = maximumAnimationDuration / interval;
+                int movementTickBudget = maximumTimerTicks - eatingTicks;
+                if (movementTickBudget < 1)
+                {
+                    movementTickBudget = 1;
+                }
+                if (movementTickBudget < pacmanMovementTickTarget)
+                {
+                    pacmanMovementTickTarget = movementTickBudget;
+                }
+            }
+
+            pacmanCurrentInterval = interval;
+            animationTimer.Interval = pacmanCurrentInterval;
+        }
+
+        private void StartPacmanEating()
+        {
+            isPacmanMoving = false;
+            isPacmanEating = true;
+            showGoalCherry = false;
+            pacman.currIdx = 0;
+            int[] coordinate = pacmanPath[pacman.pathIdx];
+            InvalidateCell(Tiles[coordinate[0], coordinate[1]]);
+        }
+
+        private char GetPacmanDirection(int[] currentCoordinate, int[] nextCoordinate)
+        {
+            if (nextCoordinate[1] > currentCoordinate[1]) return 'r';
+            if (nextCoordinate[1] < currentCoordinate[1]) return 'l';
+            if (nextCoordinate[0] < currentCoordinate[0]) return 'u';
+            return 'd';
         }
 
         private void InvalidateCell(Grid cell)
@@ -1284,30 +1556,86 @@ namespace Maze_Search
         {
             if (animationOutput == null) return;
 
+            if (animationOutput.path == null || animationOutput.path.Count == 0)
+            {
+                MessageBox.Show("No path found.");
+                return;
+            }
+
             string goal = "None";
             if (animationOutput.goal_reached != null && animationOutput.goal_reached.Length == 2)
             {
                 goal = FormatGoalName(animationOutput.goal_reached);
             }
 
-            string path = "";
-            if (animationOutput.path != null)
+            StringBuilder path = new StringBuilder();
+            for (int pathIndex = 0; pathIndex < animationOutput.path.Count; pathIndex++)
             {
-                path = string.Join(" -> ", animationOutput.path.Select(FormatCoordinate));
-            }
-            if (path == "")
-            {
-                path = "No path found";
+                if (path.Length > 0)
+                {
+                    path.AppendLine();
+                }
+
+                path.Append(pathIndex + 1).Append(". ");
+                if (pathIndex == 0 && pathIndex == animationOutput.path.Count - 1)
+                {
+                    path.Append("Start / goal: ");
+                }
+                else if (pathIndex == 0)
+                {
+                    path.Append("Start: ");
+                }
+                else if (pathIndex == animationOutput.path.Count - 1)
+                {
+                    path.Append("Goal: ");
+                }
+                path.Append(FormatCoordinate(animationOutput.path[pathIndex]));
             }
 
-            string result = "Algorithm: " + animationAlgorithm + "\n"
-                + "Goal reached: " + goal + "\n"
-                + "Path cost: " + animationOutput.path_cost + "\n"
-                + "Expanded: " + animationOutput.expanded + "\n"
-                + "Time: " + animationOutput.time + " seconds\n"
-                + "Path: " + path;
+            string pathCost = "N/A";
+            if (animationOutput.path_cost.HasValue)
+            {
+                pathCost = animationOutput.path_cost.Value.ToString("0.##");
+            }
 
-            MessageBox.Show(result);
+            SearchResultsForm resultsForm = new SearchResultsForm(
+                animationAlgorithm + " Search",
+                goal,
+                path.ToString(),
+                pathCost,
+                CountExpandedSearchNodes().ToString(),
+                (animationOutput.time * 1000).ToString("0.##") + " ms");
+            resultsForm.ShowDialog(this);
+        }
+
+        private int CountExpandedSearchNodes()
+        {
+            bool[,] countedCells = new bool[N, N];
+            int count = 0;
+
+            if (animationOutput == null || animationOutput.steps == null)
+            {
+                return count;
+            }
+
+            for (int stepIndex = 0; stepIndex < animationOutput.steps.Count; stepIndex++)
+            {
+                searchStep step = animationOutput.steps[stepIndex];
+                if (!IsValidCoordinate(step.explored))
+                {
+                    continue;
+                }
+
+                int row = step.explored[0];
+                int column = step.explored[1];
+                if (!countedCells[row, column])
+                {
+                    countedCells[row, column] = true;
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         private void EndSearchAnimation()
@@ -1315,12 +1643,20 @@ namespace Maze_Search
             animationTimer.Stop();
             animationOutput = null;
             isAnimating = false;
+            isPacmanMoving = false;
+            isPacmanEating = false;
             SetSearchControlsEnabled(true);
         }
 
         private void ClearSearchStates()
         {
             if (Tiles == null) return;
+            pacmanPath.Clear();
+            pacmanGoal = null;
+            isPacmanMoving = false;
+            isPacmanEating = false;
+            showPacmanAnimation = false;
+            showGoalCherry = false;
             animationFrontier.Clear();
 
             for (int row = 0; row < N; row++)
@@ -1328,8 +1664,10 @@ namespace Maze_Search
                 for (int column = 0; column < N; column++)
                 {
                     Tiles[row, column].searchType = "";
+                    Tiles[row, column].isCurrentPopped = false;
                 }
             }
+            currentPoppedCell = null;
         }
 
         private void SetSearchControlsEnabled(bool enabled)
@@ -1384,22 +1722,6 @@ namespace Maze_Search
         private void button3_Click(object sender, EventArgs e)
         {
             UndoCellChange();
-        }
-
-        void playExploreSound()
-        {
-            SoundPlayer explorePlayer = new SoundPlayer(GetDataFolder("assets") + "\\Visited_pop.wav");
-            explorePlayer.Play();
-        }
-        void playPathSound()
-        {
-            SoundPlayer pathSound = new SoundPlayer(GetDataFolder("assets") + "\\Path_highlight.wav");
-            pathSound.Play();
-        }
-        void playReachedSound()
-        {
-            SoundPlayer ReachedSound = new SoundPlayer(GetDataFolder("assets") + "\\Path_Reached.wav");
-            ReachedSound.Play();
         }
 
         private void sendJson(algorithmData data, string filename = "data.json")
@@ -1497,6 +1819,9 @@ namespace Maze_Search
         private async Task RandomizeGridAsync()
         {
             if (Tiles == null || N <= 1) return;
+
+            ClearSearchStates();
+            Invalidate();
 
             Random random = new Random();
             string[,] randomizedTypes;
