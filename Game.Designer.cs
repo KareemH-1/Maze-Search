@@ -49,6 +49,8 @@
             label5 = new Label();
             label6 = new Label();
             button5 = new Button();
+            saveGridButton = new Button();
+            loadGridButton = new Button();
             panel1 = new Panel();
             dataGridView1 = new DataGridView();
             panel2 = new Panel();
@@ -290,6 +292,26 @@
             button5.UseVisualStyleBackColor = false;
             button5.Click += button5_Click;
             // 
+            // saveGridButton
+            // 
+            saveGridButton.Location = new Point(43, 624);
+            saveGridButton.Name = "saveGridButton";
+            saveGridButton.Size = new Size(110, 29);
+            saveGridButton.TabIndex = 20;
+            saveGridButton.Text = "Save Grid";
+            saveGridButton.UseVisualStyleBackColor = true;
+            saveGridButton.Click += saveGridButton_Click;
+            // 
+            // loadGridButton
+            // 
+            loadGridButton.Location = new Point(181, 624);
+            loadGridButton.Name = "loadGridButton";
+            loadGridButton.Size = new Size(110, 29);
+            loadGridButton.TabIndex = 21;
+            loadGridButton.Text = "Load Grid";
+            loadGridButton.UseVisualStyleBackColor = true;
+            loadGridButton.Click += loadGridButton_Click;
+            // 
             // panel1
             // 
             panel1.Controls.Add(dataGridView1);
@@ -314,6 +336,8 @@
             panel2.Controls.Add(label2);
             panel2.Controls.Add(radioButton1);
             panel2.Controls.Add(button5);
+            panel2.Controls.Add(saveGridButton);
+            panel2.Controls.Add(loadGridButton);
             panel2.Controls.Add(radioButton2);
             panel2.Controls.Add(label6);
             panel2.Controls.Add(radioButton3);
@@ -379,6 +403,8 @@
         private Label label5;
         private Label label6;
         private Button button5;
+        private Button saveGridButton;
+        private Button loadGridButton;
         private Panel panel1;
         private DataGridView dataGridView1;
         private Panel panel2;

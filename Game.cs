@@ -32,6 +32,12 @@ namespace Maze_Search
             public Bitmap img;
         }
 
+        class GridSaveData
+        {
+            public int N { get; set; }
+            public string[][]? CellTypes { get; set; }
+        }
+
         class CellChange
         {
             public Grid Cell;
@@ -1321,18 +1327,26 @@ namespace Maze_Search
                 if (animationPathIndex == 0)
                 {
                     ClearFrontierHighlights();
-                    animationTimer.Interval = trackBar1.Value;
+                    if (!StartPacmanMovement())
+                    {
+                        animationTimer.Stop();
+                        MessageBox.Show("The search returned an invalid path.");
+                        EndSearchAnimation();
+                        return;
+                    }
                 }
 
-                int[] coordinate = animationOutput.path[animationPathIndex];
-                if (IsValidCoordinate(coordinate))
+                AdvancePacmanMovement();
+                while (animationPathIndex < pacmanPath.Count &&
+                    animationPathIndex <= pacman.pathIdx)
                 {
+                    int[] coordinate = pacmanPath[animationPathIndex];
                     Grid pathCell = Tiles[coordinate[0], coordinate[1]];
                     pathCell.searchType = "path";
                     InvalidateCell(pathCell);
+                    animationPathIndex++;
                 }
 
-                animationPathIndex++;
                 return;
             }
 
@@ -1353,63 +1367,6 @@ namespace Maze_Search
                 return;
             }
 
-            if (isPacmanMoving)
-            {
-                if (pacman.pathIdx < pacmanPath.Count - 1)
-                {
-                    int[] currentCoordinate = pacmanPath[pacman.pathIdx];
-                    pacmanMovementTickIndex++;
-                    int nextPathIndex = pacmanMovementTickIndex *
-                        pacmanMovementEdgeCount / pacmanMovementTickTarget;
-                    if (nextPathIndex <= pacman.pathIdx)
-                    {
-                        nextPathIndex = pacman.pathIdx + 1;
-                    }
-                    if (nextPathIndex >= pacmanPath.Count)
-                    {
-                        nextPathIndex = pacmanPath.Count - 1;
-                    }
-
-                    for (int pathIndex = pacman.pathIdx + 1;
-                        pathIndex <= nextPathIndex;
-                        pathIndex++)
-                    {
-                        pacman.dir = GetPacmanDirection(
-                            pacmanPath[pathIndex - 1],
-                            pacmanPath[pathIndex]);
-                    }
-
-                    pacman.pathIdx = nextPathIndex;
-                    int[] nextCoordinate = pacmanPath[pacman.pathIdx];
-                    if (pacman.pathIdx == pacmanPath.Count - 1)
-                    {
-                        StartPacmanEating();
-                    }
-                    else
-                    {
-                        pacman.currIdx = 0;
-                    }
-                    InvalidateCell(Tiles[currentCoordinate[0], currentCoordinate[1]]);
-                    InvalidateCell(Tiles[nextCoordinate[0], nextCoordinate[1]]);
-                    return;
-                }
-
-                StartPacmanEating();
-                return;
-            }
-
-            if (animationOutput != null && animationOutput.path != null &&
-                animationOutput.path.Count > 0)
-            {
-                if (!StartPacmanMovement())
-                {
-                    animationTimer.Stop();
-                    MessageBox.Show("The search returned an invalid path.");
-                    EndSearchAnimation();
-                }
-                return;
-            }
-
             if (animationOutput != null &&
                 (animationOutput.path == null || animationOutput.path.Count == 0))
             {
@@ -1419,6 +1376,52 @@ namespace Maze_Search
             animationTimer.Stop();
             ShowSearchResult();
             EndSearchAnimation();
+        }
+
+        private void AdvancePacmanMovement()
+        {
+            if (!isPacmanMoving) return;
+
+            if (pacman.pathIdx < pacmanPath.Count - 1)
+            {
+                int[] currentCoordinate = pacmanPath[pacman.pathIdx];
+                pacmanMovementTickIndex++;
+                int nextPathIndex = pacmanMovementTickIndex *
+                    pacmanMovementEdgeCount / pacmanMovementTickTarget;
+                if (nextPathIndex <= pacman.pathIdx)
+                {
+                    nextPathIndex = pacman.pathIdx + 1;
+                }
+                if (nextPathIndex >= pacmanPath.Count)
+                {
+                    nextPathIndex = pacmanPath.Count - 1;
+                }
+
+                for (int pathIndex = pacman.pathIdx + 1;
+                    pathIndex <= nextPathIndex;
+                    pathIndex++)
+                {
+                    pacman.dir = GetPacmanDirection(
+                        pacmanPath[pathIndex - 1],
+                        pacmanPath[pathIndex]);
+                }
+
+                pacman.pathIdx = nextPathIndex;
+                int[] nextCoordinate = pacmanPath[pacman.pathIdx];
+                if (pacman.pathIdx == pacmanPath.Count - 1)
+                {
+                    StartPacmanEating();
+                }
+                else
+                {
+                    pacman.currIdx = 0;
+                }
+                InvalidateCell(Tiles[currentCoordinate[0], currentCoordinate[1]]);
+                InvalidateCell(Tiles[nextCoordinate[0], nextCoordinate[1]]);
+                return;
+            }
+
+            StartPacmanEating();
         }
 
         private void ClearFrontierHighlights()
@@ -1677,6 +1680,8 @@ namespace Maze_Search
             button3.Enabled = enabled && undoHistory.Count > 0;
             button4.Enabled = enabled && redoHistory.Count > 0;
             button5.Enabled = enabled;
+            saveGridButton.Enabled = enabled;
+            loadGridButton.Enabled = enabled;
             textBox1.Enabled = enabled;
             comboBox1.Enabled = enabled;
             radioButton1.Enabled = enabled;
@@ -1814,6 +1819,153 @@ namespace Maze_Search
                     button1.Enabled = true;
                 }
             }
+        }
+
+        private void saveGridButton_Click(object sender, EventArgs e)
+        {
+            if (isAnimating) return;
+
+            SaveFileDialog dialog = new SaveFileDialog();
+            dialog.Title = "Save Maze Grid";
+            dialog.Filter = "Maze grid (*.maze.json)|*.maze.json|JSON files (*.json)|*.json";
+            dialog.DefaultExt = "maze.json";
+            dialog.AddExtension = true;
+            dialog.FileName = "maze.maze.json";
+            DialogResult result = dialog.ShowDialog(this);
+            string fileName = dialog.FileName;
+            dialog.Dispose();
+
+            if (result != DialogResult.OK) return;
+
+            GridSaveData savedGrid = new GridSaveData();
+            savedGrid.N = N;
+            savedGrid.CellTypes = new string[N][];
+            for (int row = 0; row < N; row++)
+            {
+                savedGrid.CellTypes[row] = new string[N];
+                for (int column = 0; column < N; column++)
+                {
+                    savedGrid.CellTypes[row][column] = Tiles[row, column].type;
+                }
+            }
+
+            try
+            {
+                string json = JsonSerializer.Serialize(savedGrid, new JsonSerializerOptions
+                {
+                    WriteIndented = true
+                });
+                File.WriteAllText(fileName, json);
+                MessageBox.Show(this, "Grid saved successfully.", "Save Grid",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (IOException ex)
+            {
+                MessageBox.Show(this, "Could not save the grid: " + ex.Message, "Save Grid",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                MessageBox.Show(this, "Could not save the grid: " + ex.Message, "Save Grid",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void loadGridButton_Click(object sender, EventArgs e)
+        {
+            if (isAnimating) return;
+
+            OpenFileDialog dialog = new OpenFileDialog();
+            dialog.Title = "Load Maze Grid";
+            dialog.Filter = "Maze grid (*.maze.json)|*.maze.json|JSON files (*.json)|*.json";
+            dialog.CheckFileExists = true;
+            DialogResult result = dialog.ShowDialog(this);
+            string fileName = dialog.FileName;
+            dialog.Dispose();
+
+            if (result != DialogResult.OK) return;
+
+            GridSaveData? savedGrid;
+            try
+            {
+                string json = File.ReadAllText(fileName);
+                savedGrid = JsonSerializer.Deserialize<GridSaveData>(json);
+            }
+            catch (JsonException ex)
+            {
+                MessageBox.Show(this, "The selected file is not a valid grid file: " + ex.Message,
+                    "Load Grid", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+            catch (IOException ex)
+            {
+                MessageBox.Show(this, "Could not load the grid: " + ex.Message, "Load Grid",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                MessageBox.Show(this, "Could not load the grid: " + ex.Message, "Load Grid",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            if (savedGrid == null || !IsValidSavedGrid(savedGrid))
+            {
+                MessageBox.Show(this,
+                    "The grid file must contain an N between 5 and 30, an N by N cell array, and only supported cell types.",
+                    "Load Grid", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            ClearSearchStates();
+            N = savedGrid.N;
+            textBox1.Text = N.ToString();
+            createGrid();
+
+            for (int row = 0; row < N; row++)
+            {
+                for (int column = 0; column < N; column++)
+                {
+                    Tiles[row, column].type = savedGrid.CellTypes[row][column];
+                }
+            }
+
+            undoHistory.Clear();
+            redoHistory.Clear();
+            UpdateHistoryButtons();
+            Invalidate();
+        }
+
+        private bool IsValidSavedGrid(GridSaveData savedGrid)
+        {
+            if (savedGrid.N < 5 || savedGrid.N > 30) return false;
+            if (savedGrid.CellTypes == null || savedGrid.CellTypes.Length != savedGrid.N) return false;
+
+            for (int row = 0; row < savedGrid.N; row++)
+            {
+                if (savedGrid.CellTypes[row] == null ||
+                    savedGrid.CellTypes[row].Length != savedGrid.N) return false;
+
+                for (int column = 0; column < savedGrid.N; column++)
+                {
+                    string cellType = savedGrid.CellTypes[row][column];
+                    if (!IsValidCellType(cellType)) return false;
+                }
+            }
+
+            return true;
+        }
+
+        private bool IsValidCellType(string? type)
+        {
+            if (type == "Blank") return true;
+            if (type == "Start") return true;
+            if (type == "Goal") return true;
+            if (type == "Wall") return true;
+            if (type == "Mud") return true;
+            if (type == "Water") return true;
+            return false;
         }
 
         private async Task RandomizeGridAsync()
