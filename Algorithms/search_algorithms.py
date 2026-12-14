@@ -220,6 +220,93 @@ def a_star(start, goals, walls, costs, n):
        "expanded": len(explored)
    }
 
+def best_first(start, goals, walls, costs, n):
+
+    def heuristic(node):
+        min_distance = float('inf')
+
+        for goal in goals:
+            distance = abs(node[0] - goal[0]) + abs(node[1] - goal[1])
+
+            if distance < min_distance:
+                min_distance = distance
+
+        return min_distance
+
+    frontier = [(heuristic(start), 0, start)]
+
+    visited = {start}
+    parent = {start: None}
+    explored = []
+    steps = []
+
+    directions = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+
+    while frontier:
+
+        frontier.sort(key=lambda x: x[0])
+
+        f_cost, current_g, current_node = frontier.pop(0)
+
+        explored.append(current_node)
+
+        if current_node in goals:
+            frontier_nodes = []
+            for priority, path_cost, node in frontier:
+                frontier_nodes.append(node)
+            steps.append(create_animation_step(current_node, frontier_nodes))
+
+            path = []
+            node = current_node
+
+            while node is not None:
+                path.append(node)
+                node = parent[node]
+
+            path.reverse()
+
+            return {
+                "explored": explored,
+                "steps": steps,
+                "path": path,
+                "goal_reached": current_node,
+                "path_cost": current_g,
+                "expanded": len(explored)
+            }
+
+        for direction in directions:
+
+            neighbor = (
+                current_node[0] + direction[0],
+                current_node[1] + direction[1]
+            )
+
+            if not (0 <= neighbor[0] < n and 0 <= neighbor[1] < n):
+                continue
+
+            if neighbor in walls:
+                continue
+
+            if neighbor not in visited:
+                new_cost = current_g + costs.get(neighbor, 1)
+                f_cost = heuristic(neighbor)
+                visited.add(neighbor)
+                parent[neighbor] = current_node
+                frontier.append((f_cost, new_cost, neighbor))
+
+        frontier_nodes = []
+        for priority, path_cost, node in frontier:
+            frontier_nodes.append(node)
+        steps.append(create_animation_step(current_node, frontier_nodes))
+
+    return {
+        "explored": explored,
+        "steps": steps,
+        "path": [],
+        "goal_reached": None,
+        "path_cost": None,
+        "expanded": len(explored)
+    }
 
 def create_animation_step(node, frontier):
     return {
@@ -262,6 +349,8 @@ def run_algorithm():
         data = BFS(start, goals, walls, costs, n)  
     elif algorithm == "A*":
         data = a_star(start, goals, walls, costs, n)
+    elif algorithm == "Best First":
+        data = best_first(start, goals, walls, costs, n)
     else:
         writeOutput({"error": f"the algorithm {algorithm} isnt done"})
         return
